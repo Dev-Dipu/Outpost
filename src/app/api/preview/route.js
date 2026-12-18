@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { connectDB } from '@/lib/db'
+import { connectDB, getDbErrorDetails } from '@/lib/db'
 import { captureHeroScreenshot } from '@/lib/heroCapture'
 import { normalizePortfolioUrl } from '@/lib/portfolioHelpers'
 import { PortfolioMedia } from '@/models/PortfolioMedia'
@@ -64,7 +64,11 @@ export async function POST(request) {
       title: draft.title || '',
     })
   } catch (err) {
-    console.error('POST /api/preview failed:', err)
+    console.warn('POST /api/preview failed:', err?.message || err)
+    const dbErr = getDbErrorDetails(err)
+    if (dbErr.isDbError) {
+      return NextResponse.json({ error: dbErr.message }, { status: dbErr.status })
+    }
     const message =
       err?.message && /http|private|local|restricted/i.test(err.message)
         ? err.message

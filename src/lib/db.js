@@ -40,3 +40,39 @@ export async function connectDB() {
   cached.conn = await cached.promise
   return cached.conn
 }
+
+export function getDbErrorDetails(err) {
+  const msg = String(err?.message || '')
+  const code = err?.code
+  const name = String(err?.name || '')
+
+  if (code === 8000 || /bad auth|authentication failed/i.test(msg)) {
+    return {
+      isDbError: true,
+      status: 503,
+      message:
+        'Database authentication failed. Check MONGODB_URI credentials in .env.local.',
+    }
+  }
+
+  if (
+    name.includes('MongoServerSelectionError') ||
+    name.includes('MongoNetworkError') ||
+    /ECONNREFUSED|ENOTFOUND|querySrv|timed out|Server selection timed out/i.test(
+      msg,
+    )
+  ) {
+    return {
+      isDbError: true,
+      status: 503,
+      message:
+        'Database is unreachable. Check MONGODB_URI or start your local MongoDB service.',
+    }
+  }
+
+  return {
+    isDbError: false,
+    status: 500,
+    message: 'Internal server error',
+  }
+}

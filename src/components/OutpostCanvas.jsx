@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Plus } from '@phosphor-icons/react'
 import { LeaderboardPanel } from '@/components/LeaderboardPanel'
@@ -229,6 +229,7 @@ export function OutpostCanvas() {
   const [isAppreciating, setIsAppreciating] = useState(false)
   const [isCommenting, setIsCommenting] = useState(false)
   const [detailError, setDetailError] = useState('')
+  const [bootstrapError, setBootstrapError] = useState('')
   const [appreciateBurstKey, setAppreciateBurstKey] = useState(0)
 
   useEffect(() => {
@@ -240,38 +241,50 @@ export function OutpostCanvas() {
     shaderInteractionRef.current.introActive = hasEntered
   }, [hasEntered])
 
+  const loadBootstrap = useCallback(async (shouldApply = () => true) => {
+    try {
+      const data = await apiFetch('/api/bootstrap')
+      if (!shouldApply()) return
+      setBootstrapError('')
+      setPortfolios(data.portfolios || [])
+      setLeaderboard(data.leaderboard || [])
+      if (data.user) {
+        setCurrentUser(data.user)
+      }
+      if (data.portfolios?.length) {
+        const featured =
+          data.portfolios.find((p) => p.isFeatured) || data.portfolios[0]
+        setSelectedPortfolioId((prev) => prev || featured.id)
+      }
+      setIsLoading(false)
+    } catch (err) {
+      console.warn('Failed to load Outpost data:', err?.message || err)
+      if (!shouldApply()) return
+      setBootstrapError(err?.message || 'Could not load Outpost data.')
+      setIsLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     let active = true
-
-    apiFetch('/api/bootstrap')
-      .then((data) => {
-        if (!active) return
-        setPortfolios(data.portfolios || [])
-        setLeaderboard(data.leaderboard || [])
-        if (data.user) {
-          setCurrentUser(data.user)
-        }
-        if (data.portfolios?.length) {
-          const featured =
-            data.portfolios.find((p) => p.isFeatured) || data.portfolios[0]
-          setSelectedPortfolioId((prev) => prev || featured.id)
-        }
-        setIsLoading(false)
-      })
-      .catch((err) => {
-        console.error('Failed to load Outpost data:', err)
-        if (active) {
-          setIsLoading(false)
-        }
-      })
+    const timer = window.setTimeout(() => {
+      void loadBootstrap(() => active)
+    }, 0)
 
     return () => {
       active = false
+      window.clearTimeout(timer)
       if (burstTimerRef.current) {
         window.clearTimeout(burstTimerRef.current)
       }
     }
-  }, [])
+  }, [loadBootstrap])
+
+  const handleRetryBootstrap = () => {
+    setIsLoading(true)
+    setBootstrapError('')
+    void loadBootstrap()
+  }
 
   useEffect(() => {
     const viewport = viewportRef.current
@@ -751,18 +764,31 @@ export function OutpostCanvas() {
                 <span>outpost</span>
               </span>
               <p className="mt-3 text-[15px] font-medium tracking-[-0.02em] text-[#FFFFFF]/80">
-                No portfolios on the board yet
+                {bootstrapError
+                  ? 'Database connection unavailable'
+                  : 'No portfolios on the board yet'}
               </p>
-              <p className="mt-1 text-[12px] text-[#FFFFFF]/45">
-                Drop your live portfolio link and claim the #1 spot.
+              <p className="mt-1 text-[12px] leading-relaxed text-[#FFFFFF]/50">
+                {bootstrapError ||
+                  'Drop your live portfolio link and claim the #1 spot.'}
               </p>
-              <button
-                type="button"
-                onClick={() => setActivePanel('submit')}
-                className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FF4124] px-5 py-2.5 text-[12px] font-medium text-[#FFFFFF] transition-colors duration-200 hover:bg-[#EA381C] active:scale-[0.97]"
-              >
-                <span>Submit the first portfolio</span>
-              </button>
+              {bootstrapError ? (
+                <button
+                  type="button"
+                  onClick={handleRetryBootstrap}
+                  className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FF4124] px-5 py-2.5 text-[12px] font-medium text-[#FFFFFF] transition-colors duration-200 hover:bg-[#EA381C] active:scale-[0.97]"
+                >
+                  <span>Retry connection</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setActivePanel('submit')}
+                  className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FF4124] px-5 py-2.5 text-[12px] font-medium text-[#FFFFFF] transition-colors duration-200 hover:bg-[#EA381C] active:scale-[0.97]"
+                >
+                  <span>Submit the first portfolio</span>
+                </button>
+              )}
             </div>
           </div>
         )}

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import mongoose from 'mongoose'
-import { connectDB } from '@/lib/db'
+import { connectDB, getDbErrorDetails } from '@/lib/db'
 import { attachVisitorCookie, resolveUserIdentity } from '@/lib/identity'
 import { Portfolio } from '@/models/Portfolio'
 import { Comment } from '@/models/Comment'
@@ -65,10 +65,11 @@ export async function POST(request, context) {
 
     return attachVisitorCookie(response, identity)
   } catch (err) {
-    console.error('POST /api/portfolios/[id]/comments failed:', err)
+    const dbErr = getDbErrorDetails(err)
+    console.warn('POST /api/portfolios/[id]/comments failed:', err?.message || err)
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 },
+      { error: dbErr.message },
+      { status: dbErr.status },
     )
   }
 }
