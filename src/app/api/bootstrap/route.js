@@ -3,6 +3,7 @@ import { connectDB, getDbErrorDetails } from '@/lib/db'
 import { attachVisitorCookie, resolveUserIdentity } from '@/lib/identity'
 import { Portfolio } from '@/models/Portfolio'
 import { Comment } from '@/models/Comment'
+import { assignRankedLayout } from '@/lib/canvasLayout'
 import {
   MAX_APPRECIATIONS,
   buildLeaderboard,
@@ -20,7 +21,7 @@ export async function GET(request) {
 
     const [portfolioDocs, commentDocs, leaderboard, submittedPortfolio] =
       await Promise.all([
-        Portfolio.find().sort({ isFeatured: -1, createdAt: 1 }).lean(),
+        Portfolio.find().sort({ appreciationCount: -1, createdAt: 1 }).lean(),
         Comment.find().sort({ createdAt: -1 }).lean(),
         buildLeaderboard(),
         formatSubmittedPortfolio(user),
@@ -35,8 +36,10 @@ export async function GET(request) {
       commentsByPortfolio.get(pid).push(serializeComment(c, user._id))
     }
 
-    const portfolios = portfolioDocs.map((p) =>
-      serializePortfolio(p, commentsByPortfolio.get(String(p._id)) || []),
+    const portfolios = assignRankedLayout(
+      portfolioDocs.map((p) =>
+        serializePortfolio(p, commentsByPortfolio.get(String(p._id)) || []),
+      ),
     )
 
     const response = NextResponse.json({

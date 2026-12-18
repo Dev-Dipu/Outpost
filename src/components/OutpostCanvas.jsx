@@ -12,6 +12,7 @@ import { LazyImage } from '@/components/LazyImage'
 import { OpeningLoader } from '@/components/OpeningLoader'
 import { AnnouncementCountdown } from '@/components/AnnouncementCountdown'
 import { apiFetch } from '@/lib/clientIdentity'
+import { assignRankedLayout } from '@/lib/canvasLayout'
 
 const TILE_W = 1680
 const TILE_H = 1040
@@ -49,18 +50,12 @@ function getSpreadVars(card) {
 function CanvasTile({
   tileX,
   tileY,
-  featuredCard,
-  otherCards,
+  cards,
   isLoading,
   onSelectPortfolio,
   onCardHoverChange,
 }) {
-  const isCenterTile = tileX === 1 && tileY === 1
-  const featuredLatestComment = featuredCard?.comments?.[0]
-    ? `${featuredCard.comments[0].handle} ${featuredCard.comments[0].text}`
-    : ''
-  const featuredSpreadStyle =
-    featuredCard && isCenterTile ? getSpreadVars(featuredCard) : null
+  const isCenterTile = tileX === 0 && tileY === 0
 
   return (
     <div
@@ -87,50 +82,8 @@ function CanvasTile({
           </div>
         ))}
 
-      {/* Featured Card */}
-      {featuredCard && (
-        <section
-          onClick={() => onSelectPortfolio(featuredCard.id)}
-          onMouseEnter={() => onCardHoverChange(true)}
-          onMouseLeave={() => onCardHoverChange(false)}
-          className="group absolute z-20 cursor-pointer hover:z-30"
-          style={{
-            left: featuredCard.x,
-            top: featuredCard.y,
-            width: featuredCard.width,
-            ...(featuredSpreadStyle || {}),
-          }}
-        >
-          <div className="mb-2 flex items-center gap-1.5">
-            <span className="shrink-0 whitespace-nowrap rounded-full bg-[#FFFFFF] px-3 py-1 text-[11px] font-medium leading-none tracking-[-0.01em] text-[#000000]">
-              {featuredCard.label}
-            </span>
-            <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#FF4124] px-2.5 py-1 text-[11px] font-medium leading-none text-[#FFFFFF]">
-              <FlameEmberIcon size={12} />
-              <span className="tabular-nums">x {featuredCard.appreciationCount}</span>
-            </span>
-            {featuredLatestComment && (
-              <span className="min-w-0 truncate text-[11px] font-normal text-[#FFFFFF]/75 transition-colors duration-200 group-hover:text-[#FFFFFF]">
-                {featuredLatestComment}
-              </span>
-            )}
-          </div>
-
-          <div className="overflow-hidden rounded-[6px] border-[4px] border-[#000000] bg-[#000000] outline-[1.5px] outline-[#FFFFFF]/20 transition-[outline-color] duration-300 ease-out group-hover:outline-[#FFFFFF]/45">
-            <LazyImage
-              src={featuredCard.src}
-              alt={featuredCard.alt}
-              priority={isCenterTile}
-              fallbackLabel={featuredCard.label}
-              containerClassName="aspect-[16/10] w-full rounded-[2px]"
-              className="block h-full w-full object-cover scale-100 group-hover:scale-[1.025]"
-            />
-          </div>
-        </section>
-      )}
-
-      {/* Scattered Portfolio Cards */}
-      {otherCards.map((card) => {
+      {/* Ranked Portfolio Cards (#1 automatically owns center spotlight + badges) */}
+      {cards.map((card) => {
         const latestComment = card.comments?.[0]
         const cardSpreadStyle = isCenterTile ? getSpreadVars(card) : null
         return (
@@ -139,7 +92,9 @@ function CanvasTile({
             onClick={() => onSelectPortfolio(card.id)}
             onMouseEnter={() => onCardHoverChange(true)}
             onMouseLeave={() => onCardHoverChange(false)}
-            className="group absolute z-10 cursor-pointer hover:z-30"
+            className={`group absolute cursor-pointer transition-[left,top,width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:z-30 ${
+              card.isFeatured ? 'z-20' : 'z-10'
+            }`}
             style={{
               left: card.x,
               top: card.y,
@@ -147,28 +102,45 @@ function CanvasTile({
               ...(cardSpreadStyle || {}),
             }}
           >
-            <div className="mb-1 flex items-center justify-between gap-2">
-              <p className="truncate text-[11px] font-normal leading-none tracking-[-0.01em] text-[#FFFFFF]/80 transition-colors duration-200 group-hover:text-[#FFFFFF]">
-                {card.label}
-              </p>
-              <span className="flex shrink-0 items-center gap-1 text-[10px] font-medium tabular-nums text-[#FFFFFF]/75 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                <FlameEmberIcon size={10} />
-                <span>{card.appreciationCount}</span>
-              </span>
-            </div>
+            {card.isFeatured ? (
+              <div className="mb-2 flex items-center gap-1.5">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#FFFFFF] px-3 py-1 text-[11px] font-medium leading-none tracking-[-0.01em] text-[#000000]">
+                  {card.label}
+                </span>
+                <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#FF4124] px-2.5 py-1 text-[11px] font-medium leading-none text-[#FFFFFF]">
+                  <FlameEmberIcon size={12} active />
+                  <span className="tabular-nums">x {card.appreciationCount}</span>
+                </span>
+                {latestComment && (
+                  <span className="min-w-0 truncate text-[11px] font-normal text-[#FFFFFF]/75 transition-colors duration-200 group-hover:text-[#FFFFFF]">
+                    {latestComment.handle} {latestComment.text}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <p className="truncate text-[11px] font-normal leading-none tracking-[-0.01em] text-[#FFFFFF]/80 transition-colors duration-200 group-hover:text-[#FFFFFF]">
+                  {card.label}
+                </p>
+                <span className="flex shrink-0 items-center gap-1 text-[10px] font-medium tabular-nums text-[#FFFFFF]/75 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                  <FlameEmberIcon size={10} />
+                  <span>{card.appreciationCount}</span>
+                </span>
+              </div>
+            )}
 
             <div className="overflow-hidden rounded-[6px] border-[4px] border-[#000000] bg-[#000000] outline-[1.5px] outline-[#FFFFFF]/20 transition-[outline-color] duration-300 ease-out group-hover:outline-[#FFFFFF]/45">
               <LazyImage
                 src={card.src}
                 alt={card.alt}
-                priority={false}
+                priority={Boolean(card.isFeatured && isCenterTile)}
                 fallbackLabel={card.label}
                 containerClassName="aspect-[16/10] w-full rounded-[2px]"
                 className="block h-full w-full object-cover scale-100 group-hover:scale-[1.025]"
               />
             </div>
 
-            {latestComment && (
+            {!card.isFeatured && latestComment && (
               <div className="pointer-events-none absolute top-full left-0 mt-1.5 flex w-fit max-w-full items-center gap-1.5 overflow-hidden rounded-full border border-white/10 bg-[#000000]/85 px-2.5 py-1 text-[10px] leading-none backdrop-blur-sm opacity-0 translate-y-1 transition-[opacity,transform] duration-250 ease-out group-hover:opacity-100 group-hover:translate-y-0">
                 <span className="shrink-0 font-medium text-[#FFFFFF]/90">
                   {latestComment.handle}
@@ -271,14 +243,35 @@ export function OutpostCanvas() {
       void loadBootstrap(() => active)
     }, 0)
 
+    const refreshIfVisible = () => {
+      if (!active) return
+      if (document.visibilityState === 'visible') {
+        void loadBootstrap(() => active)
+      }
+    }
+
+    const pollInterval = window.setInterval(() => {
+      refreshIfVisible()
+    }, 12000)
+
+    window.addEventListener('focus', refreshIfVisible)
+    document.addEventListener('visibilitychange', refreshIfVisible)
+
     return () => {
       active = false
       window.clearTimeout(timer)
+      window.clearInterval(pollInterval)
+      window.removeEventListener('focus', refreshIfVisible)
+      document.removeEventListener('visibilitychange', refreshIfVisible)
       if (burstTimerRef.current) {
         window.clearTimeout(burstTimerRef.current)
       }
     }
   }, [loadBootstrap])
+
+  const handleLoaderDone = useCallback(() => {
+    setLoaderDone(true)
+  }, [])
 
   const handleRetryBootstrap = () => {
     setIsLoading(true)
@@ -616,41 +609,40 @@ export function OutpostCanvas() {
     }
   }
 
-  const featuredCard = useMemo(
-    () => portfolios.find((p) => p.isFeatured) || portfolios[0] || null,
+  const rankedPortfolios = useMemo(
+    () => assignRankedLayout(portfolios),
     [portfolios],
   )
 
-  const otherCards = useMemo(
-    () =>
-      featuredCard
-        ? portfolios.filter((p) => p.id !== featuredCard.id)
-        : portfolios,
-    [portfolios, featuredCard],
+  const featuredCard = useMemo(
+    () => rankedPortfolios[0] || null,
+    [rankedPortfolios],
   )
 
   const topRanked = useMemo(() => {
     if (leaderboard[0]) {
-      return portfolios.find((p) => p.id === leaderboard[0].id) || featuredCard
+      return (
+        rankedPortfolios.find((p) => p.id === leaderboard[0].id) || featuredCard
+      )
     }
     return featuredCard
-  }, [leaderboard, portfolios, featuredCard])
+  }, [leaderboard, rankedPortfolios, featuredCard])
 
   const selectedPortfolio = useMemo(
     () =>
-      portfolios.find((item) => item.id === selectedPortfolioId) ||
+      rankedPortfolios.find((item) => item.id === selectedPortfolioId) ||
       featuredCard ||
       null,
-    [portfolios, selectedPortfolioId, featuredCard],
+    [rankedPortfolios, selectedPortfolioId, featuredCard],
   )
 
   return (
     <div className="relative h-dvh w-screen overflow-hidden bg-[#000000] text-[#FFFFFF] font-sans">
       {/* Portfolio-powered Opening Preloader */}
       <OpeningLoader
-        portfolios={portfolios}
+        portfolios={rankedPortfolios}
         isDataReady={!isLoading}
-        onDone={() => setLoaderDone(true)}
+        onDone={handleLoaderDone}
       />
 
       {/* Top Navigation Pill */}
@@ -745,8 +737,7 @@ export function OutpostCanvas() {
                 key={`${tx}-${ty}`}
                 tileX={tx}
                 tileY={ty}
-                featuredCard={featuredCard}
-                otherCards={otherCards}
+                cards={rankedPortfolios}
                 isLoading={isLoading}
                 onSelectPortfolio={handleSelectPortfolio}
                 onCardHoverChange={handleCardHoverChange}
