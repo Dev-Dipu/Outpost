@@ -30,20 +30,21 @@ export async function POST(request) {
       return NextResponse.json({
         previewId: String(existingDraft._id),
         previewUrl: `/api/media/${existingDraft._id}`,
+        fallback: false,
         domain: normalized.label,
         title: existingDraft.title || '',
       })
     }
 
     const captured = await captureHeroScreenshot(normalized.url)
-    if (!captured) {
-      return NextResponse.json(
-        {
-          error:
-            'Could not capture the live hero screen for this URL. Make sure the site is publicly accessible.',
-        },
-        { status: 422 },
-      )
+    if (!captured?.buffer) {
+      return NextResponse.json({
+        previewId: null,
+        previewUrl: '',
+        fallback: true,
+        domain: normalized.label,
+        title: captured?.title || '',
+      })
     }
 
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000)
@@ -58,6 +59,7 @@ export async function POST(request) {
     return NextResponse.json({
       previewId: String(draft._id),
       previewUrl: `/api/media/${draft._id}`,
+      fallback: false,
       domain: normalized.label,
       title: draft.title || '',
     })

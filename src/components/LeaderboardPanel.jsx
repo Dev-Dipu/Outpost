@@ -111,6 +111,7 @@ export function LeaderboardPanel({
                     src={item.avatar}
                     alt={item.name}
                     tone="light"
+                    fallbackLabel={(item.name || '?').slice(0, 2).toUpperCase()}
                     containerClassName="h-9 w-9 shrink-0 rounded-[2px] bg-[#000000]/5"
                     className="block h-full w-full object-cover object-top group-hover:scale-105"
                   />

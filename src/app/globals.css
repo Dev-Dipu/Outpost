@@ -2,7 +2,6 @@
 
 @theme inline {
   --font-sans: var(--font-inter), sans-serif;
-  --font-editorial: var(--font-editorial), Georgia, serif;
 }
 
 @layer base {
@@ -11,6 +10,21 @@
     font-family: var(--font-inter), sans-serif;
     background-color: #000000;
     color: #ffffff;
+  }
+
+  .submit-input-dark {
+    color-scheme: dark;
+  }
+
+  .submit-input-dark:-webkit-autofill,
+  .submit-input-dark:-webkit-autofill:hover,
+  .submit-input-dark:-webkit-autofill:focus,
+  .submit-input-dark:-webkit-autofill:active {
+    -webkit-text-fill-color: #ffffff !important;
+    -webkit-box-shadow: 0 0 0 1000px #0a0a0a inset !important;
+    box-shadow: 0 0 0 1000px #0a0a0a inset !important;
+    transition: background-color 9999s ease-in-out 0s, color 9999s ease-in-out 0s;
+    caret-color: #ffffff;
   }
 }
 
@@ -285,10 +299,6 @@
 
 .animate-caret-blink {
   animation: caretBlink 1s steps(1) infinite;
-}
-
-.font-editorial {
-  font-family: var(--font-editorial), Georgia, serif;
 }
 
 .panel-scroll-dark::-webkit-scrollbar {

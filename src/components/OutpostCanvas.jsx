@@ -121,6 +121,7 @@ function CanvasTile({
               src={featuredCard.src}
               alt={featuredCard.alt}
               priority={isCenterTile}
+              fallbackLabel={featuredCard.label}
               containerClassName="aspect-[16/10] w-full rounded-[2px]"
               className="block h-full w-full object-cover scale-100 group-hover:scale-[1.025]"
             />
@@ -161,6 +162,7 @@ function CanvasTile({
                 src={card.src}
                 alt={card.alt}
                 priority={false}
+                fallbackLabel={card.label}
                 containerClassName="aspect-[16/10] w-full rounded-[2px]"
                 className="block h-full w-full object-cover scale-100 group-hover:scale-[1.025]"
               />

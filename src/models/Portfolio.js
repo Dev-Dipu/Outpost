@@ -37,7 +37,7 @@ const portfolioSchema = new mongoose.Schema(
     },
     imageUrl: {
       type: String,
-      required: true,
+      default: '',
       trim: true,
     },
     alt: {

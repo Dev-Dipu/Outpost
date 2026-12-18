@@ -76,29 +76,20 @@ export async function POST(request) {
 
     if (!mediaDoc) {
       const captured = await captureHeroScreenshot(normalized.url)
-      if (!captured) {
-        const unprocessable = NextResponse.json(
-          {
-            error:
-              'Could not capture the live hero preview for this portfolio URL. Please verify the site is online.',
-          },
-          { status: 422 },
-        )
-        return attachVisitorCookie(unprocessable, identity)
+      if (captured?.buffer) {
+        mediaDoc = await PortfolioMedia.create({
+          url: normalized.url,
+          title: captured.title || '',
+          contentType: captured.contentType,
+          data: captured.buffer,
+          expiresAt: null,
+        })
       }
-
-      mediaDoc = await PortfolioMedia.create({
-        url: normalized.url,
-        title: captured.title || '',
-        contentType: captured.contentType,
-        data: captured.buffer,
-        expiresAt: null,
-      })
     }
 
     const totalCount = await Portfolio.countDocuments()
     const slot = getCanvasSlot(totalCount)
-    const imageUrl = `/api/media/${mediaDoc._id}`
+    const imageUrl = mediaDoc ? `/api/media/${mediaDoc._id}` : ''
 
     const created = await Portfolio.create({
       label: normalized.label,
@@ -117,14 +108,19 @@ export async function POST(request) {
       submittedBy: user._id,
     })
 
-    await Promise.all([
-      PortfolioMedia.findByIdAndUpdate(mediaDoc._id, {
-        $set: { portfolioId: created._id, expiresAt: null },
-      }),
+    const updates = [
       User.findByIdAndUpdate(user._id, {
         $set: { submittedPortfolioId: created._id, email },
       }),
-    ])
+    ]
+    if (mediaDoc) {
+      updates.push(
+        PortfolioMedia.findByIdAndUpdate(mediaDoc._id, {
+          $set: { portfolioId: created._id, expiresAt: null },
+        }),
+      )
+    }
+    await Promise.all(updates)
 
     const leaderboard = await buildLeaderboard()
 

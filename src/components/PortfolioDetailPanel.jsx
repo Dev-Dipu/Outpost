@@ -124,6 +124,7 @@ export function PortfolioDetailPanel({
               src={portfolio.src}
               alt={portfolio.alt}
               priority
+              fallbackLabel={portfolio.label}
               containerClassName="h-full w-full rounded-[4px]"
               className="block h-full w-full object-cover scale-100 group-hover:scale-[1.02]"
             />

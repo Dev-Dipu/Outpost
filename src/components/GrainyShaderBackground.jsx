@@ -141,11 +141,12 @@ function compileShader(gl, type, source) {
   return shader
 }
 
-export function GrainyShaderBackground({ interactionRef }) {
+export function GrainyShaderBackground({ interactionRef, isActive = true }) {
   const canvasRef = useRef(null)
   const [fallbackActive, setFallbackActive] = useState(false)
 
   useEffect(() => {
+    if (!isActive) return
     const canvas = canvasRef.current
     if (!canvas) return
 
@@ -158,7 +159,7 @@ export function GrainyShaderBackground({ interactionRef }) {
     })
 
     if (!gl) {
-      setFallbackActive(true)
+      queueMicrotask(() => setFallbackActive(true))
       return
     }
 
@@ -167,7 +168,7 @@ export function GrainyShaderBackground({ interactionRef }) {
     if (!vs || !fs) {
       if (vs) gl.deleteShader(vs)
       if (fs) gl.deleteShader(fs)
-      setFallbackActive(true)
+      queueMicrotask(() => setFallbackActive(true))
       return
     }
 
@@ -175,7 +176,7 @@ export function GrainyShaderBackground({ interactionRef }) {
     if (!program) {
       gl.deleteShader(vs)
       gl.deleteShader(fs)
-      setFallbackActive(true)
+      queueMicrotask(() => setFallbackActive(true))
       return
     }
 
@@ -187,7 +188,7 @@ export function GrainyShaderBackground({ interactionRef }) {
       gl.deleteProgram(program)
       gl.deleteShader(vs)
       gl.deleteShader(fs)
-      setFallbackActive(true)
+      queueMicrotask(() => setFallbackActive(true))
       return
     }
 
@@ -297,7 +298,7 @@ export function GrainyShaderBackground({ interactionRef }) {
       gl.deleteShader(vs)
       gl.deleteShader(fs)
     }
-  }, [interactionRef])
+  }, [interactionRef, isActive])
 
   if (fallbackActive) {
     return (

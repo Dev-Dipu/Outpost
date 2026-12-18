@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Lock, X } from '@phosphor-icons/react'
 import { OutpostBrandBadge } from '@/components/OutpostBrandBadge'
 import { FlameEmberIcon } from '@/components/FlameEmberIcon'
-import { SubmitWaveShader } from '@/components/SubmitWaveShader'
+import { GrainyShaderBackground } from '@/components/GrainyShaderBackground'
 import {
   SubmitStepVisual,
   extractDomainLabel,
@@ -78,7 +78,25 @@ export function SubmitPortfolioPanel({
 
   const inputRef = useRef(null)
   const pointerRef = useRef({ x: 0.5, y: 0.5 })
+  const shaderInteractionRef = useRef({
+    panX: 0,
+    panY: 0,
+    velX: 0,
+    velY: 0,
+    pointerX: 0.5,
+    pointerY: 0.5,
+    dragging: false,
+    introActive: false,
+  })
   const previewSeqRef = useRef(0)
+
+  useEffect(() => {
+    shaderInteractionRef.current.introActive = isOpen
+    if (!isOpen) {
+      shaderInteractionRef.current.velX = 0
+      shaderInteractionRef.current.velY = 0
+    }
+  }, [isOpen])
 
   useEffect(() => {
     if (!isOpen) return
@@ -119,9 +137,9 @@ export function SubmitPortfolioPanel({
       if (seq !== previewSeqRef.current) return
       setPreviewState({
         urlKey: key,
-        previewId: res.previewId,
-        previewUrl: res.previewUrl,
-        status: 'ready',
+        previewId: res.previewId || null,
+        previewUrl: res.previewUrl || '',
+        status: res.fallback ? 'fallback' : 'ready',
         error: '',
       })
     } catch (err) {
@@ -140,7 +158,9 @@ export function SubmitPortfolioPanel({
     if (!isOpen || submittedData || !isValidUrl || step < 2) return
     if (
       previewState.urlKey === normalizedUrl &&
-      (previewState.status === 'ready' || previewState.status === 'loading')
+      (previewState.status === 'ready' ||
+        previewState.status === 'loading' ||
+        previewState.status === 'fallback')
     ) {
       return
     }
@@ -163,8 +183,16 @@ export function SubmitPortfolioPanel({
   ])
 
   const handlePointerMove = (e) => {
-    pointerRef.current.x = e.clientX / Math.max(window.innerWidth, 1)
-    pointerRef.current.y = 1 - e.clientY / Math.max(window.innerHeight, 1)
+    const nx = e.clientX / Math.max(window.innerWidth, 1)
+    const ny = 1 - e.clientY / Math.max(window.innerHeight, 1)
+    pointerRef.current.x = nx
+    pointerRef.current.y = ny
+
+    const shader = shaderInteractionRef.current
+    shader.pointerX = nx
+    shader.pointerY = ny
+    shader.panX = (nx - 0.5) * 90
+    shader.panY = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 90
   }
 
   const updateField = (field) => (e) => {
@@ -319,17 +347,16 @@ export function SubmitPortfolioPanel({
       aria-label="Submit Portfolio"
       aria-hidden={!isOpen}
       onPointerMove={handlePointerMove}
-      className={`fixed inset-0 z-[70] flex flex-col overflow-hidden bg-[#000000] text-[#FFFFFF] transition-[opacity,transform] duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`fixed inset-0 z-[70] flex flex-col overflow-hidden bg-[#000000] text-[#FFFFFF] transition-[opacity,scale,transform] duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] ${
         isOpen
           ? 'pointer-events-auto opacity-100 scale-100'
           : 'pointer-events-none opacity-0 scale-[1.015]'
       }`}
     >
-      {/* Dedicated Dot-Wave + Grain Shader Backdrop */}
-      <SubmitWaveShader
+      {/* Unified Outpost Grainy Silk Shader Backdrop */}
+      <GrainyShaderBackground
+        interactionRef={shaderInteractionRef}
         isActive={isOpen}
-        pulseKey={pulseKey}
-        pointerRef={pointerRef}
       />
 
       {/* Top Segmented Progress Bar */}
@@ -387,7 +414,7 @@ export function SubmitPortfolioPanel({
           <div className="lg:col-span-7">
             {submittedData ? (
               <div className="animate-submit-step">
-                <p className="font-editorial text-[20px] italic leading-snug text-[#FFFFFF]/70 sm:text-[23px]">
+                <p className="text-[13px] font-normal leading-relaxed tracking-[-0.01em] text-[#FFFFFF]/55 sm:text-[14px]">
                   Your portfolio is officially dropped on the board.
                 </p>
 
@@ -396,7 +423,7 @@ export function SubmitPortfolioPanel({
                   <span className="text-[#FF4124]">.</span>
                 </h2>
 
-                <div className="mt-7 max-w-[460px] divide-y divide-white/10 rounded-[12px] border border-white/10 bg-white/[0.03] px-5 backdrop-blur-md">
+                <div className="mt-7 max-w-[460px] divide-y divide-white/10 rounded-[12px] border border-white/12 bg-[#000000]/40 px-5 backdrop-blur-md">
                   <div className="flex items-center justify-between gap-4 py-3.5 text-[13px]">
                     <span className="text-white/45">Creator</span>
                     <span className="truncate font-medium text-[#FFFFFF]">
@@ -444,7 +471,7 @@ export function SubmitPortfolioPanel({
               </div>
             ) : step < 4 ? (
               <form key={step} onSubmit={handleNext} className="animate-submit-step">
-                <p className="font-editorial text-[20px] italic leading-snug text-[#FFFFFF]/70 sm:text-[23px]">
+                <p className="text-[13px] font-normal leading-relaxed tracking-[-0.01em] text-[#FFFFFF]/55 sm:text-[14px]">
                   {currentCfg.hint}
                 </p>
 
@@ -455,7 +482,7 @@ export function SubmitPortfolioPanel({
 
                 <label
                   htmlFor={`submit-step-${step}`}
-                  className="mt-7 flex w-full max-w-[460px] cursor-text items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] p-1.5 pl-5 backdrop-blur-md transition-colors duration-200 focus-within:border-[#FF4124]/80"
+                  className="mt-7 flex w-full max-w-[460px] cursor-text items-center gap-2 rounded-full border border-white/15 bg-[#000000]/45 p-1.5 pl-5 backdrop-blur-md transition-colors duration-200 focus-within:border-[#FF4124]/80"
                 >
                   <input
                     ref={inputRef}
@@ -465,7 +492,7 @@ export function SubmitPortfolioPanel({
                     value={form[currentCfg.field]}
                     onChange={updateField(currentCfg.field)}
                     placeholder={currentCfg.placeholder}
-                    className="min-w-0 flex-1 bg-transparent text-[14px] font-medium text-[#FFFFFF] placeholder:text-white/30 focus:outline-none sm:text-[15px]"
+                    className="submit-input-dark min-w-0 flex-1 bg-transparent text-[14px] font-medium text-[#FFFFFF] placeholder:text-white/30 focus:outline-none sm:text-[15px]"
                   />
 
                   <button
@@ -482,11 +509,27 @@ export function SubmitPortfolioPanel({
                   </p>
                 )}
 
-                {step === 2 && previewState.status === 'error' && !fieldError && (
-                  <p className="mt-3 text-[12px] text-white/55">
-                    {previewState.error}
-                  </p>
-                )}
+                {step === 2 &&
+                  isValidUrl &&
+                  (previewState.status === 'fallback' ||
+                    previewState.status === 'error') &&
+                  !fieldError && (
+                    <div className="mt-3 flex flex-wrap items-center gap-3 text-[12px] text-white/55">
+                      <span>
+                        {previewState.error ||
+                          'Live screenshot unavailable — blended fallback card is ready.'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          triggerLiveCapture(form.portfolioUrl, normalizedUrl)
+                        }
+                        className="cursor-pointer font-medium text-[#FF4124] underline-offset-2 hover:underline"
+                      >
+                        retry capture
+                      </button>
+                    </div>
+                  )}
 
                 <div className="mt-6 flex items-center gap-3">
                   {step > 0 && (
@@ -514,7 +557,7 @@ export function SubmitPortfolioPanel({
             ) : (
               /* Step 5: Outpost Blended Confirmation & Launch Screen */
               <div className="animate-submit-step">
-                <p className="font-editorial text-[20px] italic leading-snug text-[#FFFFFF]/70 sm:text-[23px]">
+                <p className="text-[13px] font-normal leading-relaxed tracking-[-0.01em] text-[#FFFFFF]/55 sm:text-[14px]">
                   Everything looks sharp. Ready to drop on Outpost?
                 </p>
 
@@ -523,7 +566,7 @@ export function SubmitPortfolioPanel({
                   <span className="text-[#FF4124]">.</span>
                 </h2>
 
-                <div className="mt-6 max-w-[480px] divide-y divide-white/[0.08] rounded-[12px] border border-white/12 bg-white/[0.03] px-5 backdrop-blur-md">
+                <div className="mt-6 max-w-[480px] divide-y divide-white/[0.08] rounded-[12px] border border-white/12 bg-[#000000]/40 px-5 backdrop-blur-md">
                   <div className="flex items-center justify-between gap-4 py-3.5 text-[13px]">
                     <div className="min-w-0">
                       <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-white/40">

@@ -11,9 +11,11 @@
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
+    "@sparticuz/chromium": "^158.0.1",
     "gsap": "^3.15.1",
     "mongoose": "^9.13.6",
     "next": "16.5.3",
+    "puppeteer-core": "^26.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
