@@ -9,12 +9,21 @@ if (!globalForMongoose._outpostMongoose) {
 
 const cached = globalForMongoose._outpostMongoose
 
+function normalizeMongoUri(rawUri) {
+  const trimmed = String(rawUri || '').trim()
+  // Strip trailing slashes after the database name (e.g. /outpost/ -> /outpost)
+  // so the MongoDB driver does not treat the trailing slash as part of the db name.
+  return trimmed.replace(/\/([^/?#]+)\/+(\?|$)/, '/$1$2')
+}
+
 export async function connectDB() {
   if (cached.conn && mongoose.connection.readyState === 1) {
     return cached.conn
   }
 
-  const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/outpost'
+  const uri = normalizeMongoUri(
+    process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/outpost',
+  )
 
   // Node.js c-ares DNS on Windows can fail SRV lookups on local router resolvers
   if (!process.env.VERCEL && uri.startsWith('mongodb+srv://')) {
