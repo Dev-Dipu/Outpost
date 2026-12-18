@@ -282,11 +282,14 @@ export function OutpostCanvas() {
     if (!viewport || !stage) return
 
     const isMobile = window.innerWidth < 640
+    const stageScale = isMobile ? 0.64 : 1
+    const scaledTileW = TILE_W * stageScale
+    const scaledTileH = TILE_H * stageScale
     const initialX = isMobile
-      ? window.innerWidth / 2 - 890
+      ? window.innerWidth / 2 - 815 * stageScale
       : (window.innerWidth - TILE_W) / 2
     const initialY = isMobile
-      ? window.innerHeight / 2 - 365
+      ? window.innerHeight / 2 - 365 * stageScale
       : (window.innerHeight - TILE_H) / 2
     const prefersReducedMotion =
       typeof window.matchMedia === 'function' &&
@@ -315,9 +318,9 @@ export function OutpostCanvas() {
     stage.style.setProperty('--spread', String(state.spread))
 
     const setStagePosition = () => {
-      const wrappedX = wrapCoord(state.currentX, TILE_W)
-      const wrappedY = wrapCoord(state.currentY, TILE_H)
-      stage.style.transform = `translate3d(${wrappedX}px, ${wrappedY}px, 0)`
+      const wrappedX = wrapCoord(state.currentX, scaledTileW)
+      const wrappedY = wrapCoord(state.currentY, scaledTileH)
+      stage.style.transform = `translate3d(${wrappedX}px, ${wrappedY}px, 0) scale(${stageScale})`
     }
 
     setStagePosition()
@@ -725,6 +728,7 @@ export function OutpostCanvas() {
           style={{
             width: TILE_W * 3,
             height: TILE_H * 3,
+            transformOrigin: '0 0',
             '--spread': 1,
           }}
         >
