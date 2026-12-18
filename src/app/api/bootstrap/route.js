@@ -27,18 +27,28 @@ export async function GET(request) {
         formatSubmittedPortfolio(user),
       ])
 
+    const portfolioOwnerById = new Map(
+      portfolioDocs.map((p) => [String(p._id), p.submittedBy || null]),
+    )
+
     const commentsByPortfolio = new Map()
     for (const c of commentDocs) {
       const pid = String(c.portfolioId)
       if (!commentsByPortfolio.has(pid)) {
         commentsByPortfolio.set(pid, [])
       }
-      commentsByPortfolio.get(pid).push(serializeComment(c, user._id))
+      commentsByPortfolio
+        .get(pid)
+        .push(serializeComment(c, user._id, portfolioOwnerById.get(pid)))
     }
 
     const portfolios = assignRankedLayout(
       portfolioDocs.map((p) =>
-        serializePortfolio(p, commentsByPortfolio.get(String(p._id)) || []),
+        serializePortfolio(
+          p,
+          commentsByPortfolio.get(String(p._id)) || [],
+          user._id,
+        ),
       ),
     )
 

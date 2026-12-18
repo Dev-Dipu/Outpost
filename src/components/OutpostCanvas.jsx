@@ -113,7 +113,7 @@ function CanvasTile({
                 </span>
                 {latestComment && (
                   <span className="min-w-0 truncate text-[11px] font-normal text-[#FFFFFF]/75 transition-colors duration-200 group-hover:text-[#FFFFFF]">
-                    {latestComment.handle} {latestComment.text}
+                    {latestComment.text}
                   </span>
                 )}
               </div>
@@ -142,10 +142,7 @@ function CanvasTile({
 
             {!card.isFeatured && latestComment && (
               <div className="pointer-events-none absolute top-full left-0 mt-1.5 flex w-fit max-w-full items-center gap-1.5 overflow-hidden rounded-full border border-white/10 bg-[#000000]/85 px-2.5 py-1 text-[10px] leading-none backdrop-blur-sm opacity-0 translate-y-1 transition-[opacity,transform] duration-250 ease-out group-hover:opacity-100 group-hover:translate-y-0">
-                <span className="shrink-0 font-medium text-[#FFFFFF]/90">
-                  {latestComment.handle}
-                </span>
-                <span className="min-w-0 truncate text-[#FFFFFF]/70">
+                <span className="min-w-0 truncate text-[#FFFFFF]/85">
                   {latestComment.text}
                 </span>
                 {card.comments.length > 1 && (
@@ -680,7 +677,7 @@ export function OutpostCanvas() {
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-black/[0.07] to-transparent transition-transform duration-500 ease-out group-hover:translate-x-full"
             />
-            <span>Submit Portfolio</span>
+            <span>Submit Work</span>
             <Plus
               size={14}
               weight="regular"
@@ -757,11 +754,11 @@ export function OutpostCanvas() {
               <p className="mt-3 text-[15px] font-medium tracking-[-0.02em] text-[#FFFFFF]/80">
                 {bootstrapError
                   ? 'Database connection unavailable'
-                  : 'No portfolios on the board yet'}
+                  : 'No work on the board yet'}
               </p>
               <p className="mt-1 text-[12px] leading-relaxed text-[#FFFFFF]/50">
                 {bootstrapError ||
-                  'Drop your live portfolio link and claim the #1 spot.'}
+                  'Drop your live work link and claim the #1 spot.'}
               </p>
               {bootstrapError ? (
                 <button
@@ -777,7 +774,7 @@ export function OutpostCanvas() {
                   onClick={() => setActivePanel('submit')}
                   className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FF4124] px-5 py-2.5 text-[12px] font-medium text-[#FFFFFF] transition-colors duration-200 hover:bg-[#EA381C] active:scale-[0.97]"
                 >
-                  <span>Submit the first portfolio</span>
+                  <span>Submit the first work</span>
                 </button>
               )}
             </div>

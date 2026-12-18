@@ -278,7 +278,7 @@ export function SubmitPortfolioPanel({
       setStep(0)
       setPulseKey((k) => k + 1)
     } catch (err) {
-      setFieldError(err.message || 'Could not submit portfolio. Please try again.')
+      setFieldError(err.message || 'Could not submit work. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
@@ -309,7 +309,7 @@ export function SubmitPortfolioPanel({
     {
       hint: 'Drop your live URL — we capture your real first hero screen.',
       headline: domainLabel || 'your work',
-      placeholder: 'https://yourportfolio.com',
+      placeholder: 'https://yourwork.com',
       type: 'text',
       field: 'portfolioUrl',
       cta: 'preview hero',
@@ -344,7 +344,7 @@ export function SubmitPortfolioPanel({
 
   return (
     <section
-      aria-label="Submit Portfolio"
+      aria-label="Submit Work"
       aria-hidden={!isOpen}
       onPointerMove={handlePointerMove}
       className={`fixed inset-0 z-[70] flex flex-col overflow-hidden bg-[#000000] text-[#FFFFFF] transition-[opacity,scale,transform] duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] ${
@@ -394,7 +394,7 @@ export function SubmitPortfolioPanel({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close submit portfolio"
+            aria-label="Close submit work"
             className="group flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-[#FFFFFF] transition-all duration-200 hover:border-[#FF4124] hover:bg-[#FF4124] active:scale-95"
           >
             <X
@@ -415,7 +415,7 @@ export function SubmitPortfolioPanel({
             {submittedData ? (
               <div className="animate-submit-step">
                 <p className="text-[13px] font-normal leading-relaxed tracking-[-0.01em] text-[#FFFFFF]/55 sm:text-[14px]">
-                  Your portfolio is officially dropped on the board.
+                  Your work is officially dropped on the board.
                 </p>
 
                 <h2 className="mt-2 text-[38px] font-semibold leading-[1.02] tracking-[-0.04em] text-[#FFFFFF] sm:text-[54px]">
@@ -439,7 +439,7 @@ export function SubmitPortfolioPanel({
                     </div>
                   )}
                   <div className="flex items-center justify-between gap-4 py-3.5 text-[13px]">
-                    <span className="text-white/45">Portfolio</span>
+                    <span className="text-white/45">Work</span>
                     <span className="truncate font-medium text-[#FFFFFF]">
                       {submittedData.portfolioUrl}
                     </span>
@@ -465,7 +465,7 @@ export function SubmitPortfolioPanel({
 
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-4 py-3 text-[12px] text-white/55">
                     <Lock size={13} weight="regular" aria-hidden="true" />
-                    <span>1 portfolio limit reached</span>
+                    <span>1 work limit reached</span>
                   </span>
                 </div>
               </div>
@@ -606,7 +606,7 @@ export function SubmitPortfolioPanel({
                   <div className="flex items-center justify-between gap-4 py-3.5 text-[13px]">
                     <div className="min-w-0">
                       <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-white/40">
-                        03 · Portfolio
+                        03 · Work
                       </p>
                       <p className="mt-0.5 truncate font-medium text-[#FFFFFF]">
                         {form.portfolioUrl.trim()}

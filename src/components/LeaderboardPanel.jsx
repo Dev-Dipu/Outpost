@@ -92,7 +92,7 @@ export function LeaderboardPanel({
       <ul className="panel-scroll min-h-0 flex-1 divide-y divide-[#000000]/10 overflow-y-auto overflow-x-hidden pr-1">
         {entries.length === 0 ? (
           <li className="py-6 text-[13px] text-[#000000]/60">
-            No portfolios ranked yet.
+            No work ranked yet.
           </li>
         ) : (
           entries.map((item) => (

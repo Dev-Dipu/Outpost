@@ -62,7 +62,7 @@ function HeroPreviewFrame({
         ) : previewUrl ? (
           <img
             src={previewUrl}
-            alt={`${domain || 'Portfolio'} live hero preview`}
+            alt={`${domain || 'Work'} live hero preview`}
             draggable={false}
             className="block h-full w-full object-cover"
           />
@@ -84,7 +84,7 @@ function HeroPreviewFrame({
             </div>
             <div className="relative">
               <p className="truncate text-[17px] font-semibold tracking-[-0.03em] text-[#FFFFFF]">
-                {domain || 'your-portfolio.com'}
+                {domain || 'your-work.com'}
               </p>
               <p className="mt-0.5 truncate text-[11px] text-white/50">
                 by {creatorName || 'Creator'}
@@ -332,7 +332,7 @@ export function SubmitStepVisual({
             <div className="mb-2.5 flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-1.5">
                 <span className="max-w-[190px] truncate rounded-full bg-[#FFFFFF] px-3 py-1 text-[11px] font-medium leading-none tracking-[-0.01em] text-[#000000]">
-                  {domain || 'portfolio'}
+                  {domain || 'work'}
                 </span>
                 <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#FF4124] px-2.5 py-1 text-[11px] font-medium leading-none text-[#FFFFFF]">
                   {isSubmitted ? (

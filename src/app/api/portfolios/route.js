@@ -153,7 +153,7 @@ export async function POST(request) {
 
     const response = NextResponse.json(
       {
-        portfolio: serializePortfolio(created.toObject(), []),
+        portfolio: serializePortfolio(created.toObject(), [], user._id),
         submittedPortfolio: {
           id: String(created._id),
           name: created.creator,

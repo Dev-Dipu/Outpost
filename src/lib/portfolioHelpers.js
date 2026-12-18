@@ -34,7 +34,7 @@ export function normalizePortfolioUrl(rawUrl) {
   }
 }
 
-export function serializeComment(comment, currentUserId) {
+export function serializeComment(comment, currentUserId, portfolioOwnerId) {
   return {
     id: String(comment._id),
     handle: comment.handle,
@@ -50,10 +50,15 @@ export function serializeComment(comment, currentUserId) {
         currentUserId &&
         String(comment.userId) === String(currentUserId),
     ),
+    isAuthor: Boolean(
+      comment.userId &&
+        portfolioOwnerId &&
+        String(comment.userId) === String(portfolioOwnerId),
+    ),
   }
 }
 
-export function serializePortfolio(portfolio, comments = []) {
+export function serializePortfolio(portfolio, comments = [], currentUserId = null) {
   return {
     id: String(portfolio._id),
     slug: portfolio.slug || null,
@@ -67,6 +72,11 @@ export function serializePortfolio(portfolio, comments = []) {
     y: portfolio.y,
     width: portfolio.width,
     isFeatured: Boolean(portfolio.isFeatured),
+    isSubmittedByCurrentUser: Boolean(
+      portfolio.submittedBy &&
+        currentUserId &&
+        String(portfolio.submittedBy) === String(currentUserId),
+    ),
     baseAppreciations: portfolio.appreciationCount,
     appreciationCount: portfolio.appreciationCount,
     createdAt: portfolio.createdAt ? new Date(portfolio.createdAt).toISOString() : null,

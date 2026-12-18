@@ -9,7 +9,7 @@ const inter = Inter({
 
 export const metadata = {
   title: 'Outpost',
-  description: 'Curated portfolio canvas and leaderboard',
+  description: 'Curated work canvas and leaderboard',
 }
 
 export default function RootLayout({ children }) {

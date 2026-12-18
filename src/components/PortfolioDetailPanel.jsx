@@ -2,12 +2,91 @@
 
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { Check, LinkSimple, PaperPlaneRight, X } from '@phosphor-icons/react'
+import {
+  BehanceLogo,
+  Check,
+  DribbbleLogo,
+  GithubLogo,
+  Globe,
+  InstagramLogo,
+  LinkSimple,
+  LinkedinLogo,
+  PaperPlaneRight,
+  X,
+  XLogo,
+} from '@phosphor-icons/react'
 import { FlameEmberIcon } from '@/components/FlameEmberIcon'
 import { LazyImage } from '@/components/LazyImage'
 import { OutpostBrandBadge } from '@/components/OutpostBrandBadge'
 
 const MAX_APPRECIATIONS = 5
+
+function resolveSocialLink(rawSocial) {
+  const trimmed = typeof rawSocial === 'string' ? rawSocial.trim() : ''
+  if (!trimmed) return null
+
+  let candidate = trimmed
+  let defaultLabel = 'Social'
+  if (trimmed.startsWith('@')) {
+    const handle = trimmed.slice(1).replace(/^\/+/, '')
+    if (!handle) return null
+    candidate = `https://x.com/${handle}`
+    defaultLabel = `X (${trimmed})`
+  } else if (!/^https?:\/\//i.test(trimmed)) {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return null
+    candidate = `https://${trimmed}`
+  }
+
+  let parsed
+  try {
+    parsed = new URL(candidate)
+  } catch {
+    return null
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, '')
+  if (!host.includes('.')) return null
+
+  if (host.includes('instagram.com')) {
+    return { href: parsed.toString(), platform: 'instagram', label: 'Instagram' }
+  }
+  if (host === 'x.com' || host.endsWith('.x.com') || host.includes('twitter.com')) {
+    return { href: parsed.toString(), platform: 'x', label: defaultLabel === 'Social' ? 'X' : defaultLabel }
+  }
+  if (host.includes('linkedin.com')) {
+    return { href: parsed.toString(), platform: 'linkedin', label: 'LinkedIn' }
+  }
+  if (host.includes('github.com')) {
+    return { href: parsed.toString(), platform: 'github', label: 'GitHub' }
+  }
+  if (host.includes('dribbble.com')) {
+    return { href: parsed.toString(), platform: 'dribbble', label: 'Dribbble' }
+  }
+  if (host.includes('behance.net')) {
+    return { href: parsed.toString(), platform: 'behance', label: 'Behance' }
+  }
+  return { href: parsed.toString(), platform: 'web', label: host }
+}
+
+function SocialPlatformIcon({ platform, size = 15 }) {
+  switch (platform) {
+    case 'instagram':
+      return <InstagramLogo size={size} weight="regular" aria-hidden="true" />
+    case 'x':
+      return <XLogo size={size} weight="regular" aria-hidden="true" />
+    case 'linkedin':
+      return <LinkedinLogo size={size} weight="regular" aria-hidden="true" />
+    case 'github':
+      return <GithubLogo size={size} weight="regular" aria-hidden="true" />
+    case 'dribbble':
+      return <DribbbleLogo size={size} weight="regular" aria-hidden="true" />
+    case 'behance':
+      return <BehanceLogo size={size} weight="regular" aria-hidden="true" />
+    default:
+      return <Globe size={size} weight="regular" aria-hidden="true" />
+  }
+}
 
 export function PortfolioDetailPanel({
   portfolio,
@@ -65,6 +144,8 @@ export function PortfolioDetailPanel({
     ? (portfolio.appreciationCount ?? portfolio.baseAppreciations ?? 0)
     : 0
   const displayHandle = userHandle || '@guest'
+  const isCurrentUserAuthor = Boolean(portfolio?.isSubmittedByCurrentUser)
+  const socialLink = portfolio ? resolveSocialLink(portfolio.social) : null
 
   const handleCommentSubmit = async (e) => {
     e.preventDefault()
@@ -79,7 +160,7 @@ export function PortfolioDetailPanel({
   return (
     <aside
       ref={panelRef}
-      aria-label="Portfolio Details"
+      aria-label="Work Details"
       aria-hidden={!isOpen}
       className={`panel-scroll fixed top-3 right-3 bottom-3 left-3 z-[60] flex flex-col overflow-y-auto overflow-x-hidden sm:overflow-hidden rounded-[10px] bg-[#FFFFFF] px-4 py-4 text-[#000000] select-text cursor-default sm:top-5 sm:right-5 sm:bottom-5 sm:left-auto sm:w-[460px] sm:px-8 sm:py-6 md:w-[520px] lg:w-[min(43vw,620px)] ${
         isOpen ? 'pointer-events-auto' : 'pointer-events-none'
@@ -92,7 +173,7 @@ export function PortfolioDetailPanel({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close portfolio details"
+          aria-label="Close work details"
           className="group flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FF4124] text-[#FFFFFF] transition-all duration-200 hover:scale-105 hover:bg-[#EA381C] active:scale-95"
         >
           <X
@@ -145,20 +226,38 @@ export function PortfolioDetailPanel({
               <span>{totalAppreciations} appreciations</span>
             </div>
 
-            <a
-              href={portfolio.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex max-w-[190px] items-center gap-1.5 text-[12px] font-medium text-[#000000] transition-colors duration-200 hover:text-[#FF4124] sm:max-w-none sm:text-[13px]"
-            >
-              <LinkSimple
-                size={14}
-                weight="regular"
-                aria-hidden="true"
-                className="shrink-0 text-[#000000]/65 transition-colors duration-200 group-hover:text-[#FF4124]"
-              />
-              <span className="truncate">{portfolio.label}</span>
-            </a>
+            <div className="flex min-w-0 items-center gap-2.5">
+              {socialLink && (
+                <>
+                  <a
+                    href={socialLink.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open ${portfolio.creator}'s ${socialLink.label}`}
+                    title={socialLink.label}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#000000]/12 bg-[#000000]/[0.03] text-[#000000]/75 transition-all duration-200 hover:border-[#FF4124]/40 hover:bg-[#FF4124]/10 hover:text-[#FF4124] active:scale-95"
+                  >
+                    <SocialPlatformIcon platform={socialLink.platform} size={14} />
+                  </a>
+                  <span className="h-3.5 w-px shrink-0 bg-[#000000]/12" aria-hidden="true" />
+                </>
+              )}
+
+              <a
+                href={portfolio.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex max-w-[190px] items-center gap-1.5 text-[12px] font-medium text-[#000000] transition-colors duration-200 hover:text-[#FF4124] sm:max-w-none sm:text-[13px]"
+              >
+                <LinkSimple
+                  size={14}
+                  weight="regular"
+                  aria-hidden="true"
+                  className="shrink-0 text-[#000000]/65 transition-colors duration-200 group-hover:text-[#FF4124]"
+                />
+                <span className="truncate">{portfolio.label}</span>
+              </a>
+            </div>
           </div>
 
           {/* Appreciate Action + 5-Limit Indicator */}
@@ -211,36 +310,68 @@ export function PortfolioDetailPanel({
               Comments ({comments.length})
             </h3>
 
-            <ul className="panel-scroll mt-3 flex min-h-[120px] max-h-[260px] flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden pr-1 sm:max-h-none">
-              {comments.map((comment) => {
-                const isOwn = Boolean(comment.isOwn)
-                return (
-                  <li
-                    key={comment.id}
-                    className={`animate-comment-in flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}
-                  >
-                    <div
-                      className={`max-w-[82%] rounded-[14px] px-3.5 py-2.5 text-[13px] leading-snug ${
-                        isOwn
-                          ? 'rounded-tr-[4px] bg-[#FF4124] text-[#FFFFFF]'
-                          : 'rounded-tl-[4px] bg-[#000000]/[0.06] text-[#000000]'
-                      }`}
+            <ul className="panel-scroll mt-3 flex min-h-[120px] max-h-[260px] flex-1 flex-col gap-2.5 overflow-y-auto overflow-x-hidden pr-1 sm:max-h-none">
+              {comments.length === 0 ? (
+                <li className="py-6 text-center text-[12px] text-[#000000]/40">
+                  No comments yet — leave a quick note.
+                </li>
+              ) : (
+                comments.map((comment) => {
+                  const isOwn = Boolean(comment.isOwn)
+                  const isAuthor = Boolean(comment.isAuthor)
+                  return (
+                    <li
+                      key={comment.id}
+                      className={`animate-comment-in flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}
                     >
-                      <p className="text-[11px] font-semibold opacity-75">
-                        {comment.handle}
-                      </p>
-                      <p className="mt-0.5">{comment.text}</p>
-                      <p
-                        className={`mt-1 text-right text-[10px] tabular-nums ${
-                          isOwn ? 'text-[#FFFFFF]/75' : 'text-[#000000]/45'
+                      <div
+                        className={`min-w-[116px] max-w-[82%] rounded-[14px] px-3.5 py-2.5 text-[13px] leading-[1.4] ${
+                          isOwn
+                            ? 'rounded-tr-[4px] bg-[#FF4124] text-[#FFFFFF]'
+                            : 'rounded-tl-[4px] border border-[#000000]/[0.06] bg-[#000000]/[0.04] text-[#000000]'
                         }`}
                       >
-                        {comment.time || 'Just now'}
-                      </p>
-                    </div>
-                  </li>
-                )
-              })}
+                        <div className="flex items-center justify-between gap-3">
+                          {isAuthor ? (
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-1.5 py-[2px] text-[10px] font-medium leading-none tracking-[-0.01em] ${
+                                isOwn
+                                  ? 'border border-[#FFFFFF]/25 bg-[#FFFFFF]/12 text-[#FFFFFF]/95'
+                                  : 'border border-[#000000]/10 bg-[#FFFFFF] text-[#000000]/75'
+                              }`}
+                            >
+                              <span
+                                className={`h-1 w-1 rounded-full ${
+                                  isOwn ? 'bg-[#FFFFFF]' : 'bg-[#FF4124]'
+                                }`}
+                              />
+                              <span>Author</span>
+                            </span>
+                          ) : (
+                            <span
+                              className={`text-[10.5px] font-medium tracking-[-0.01em] ${
+                                isOwn ? 'text-[#FFFFFF]/80' : 'text-[#000000]/55'
+                              }`}
+                            >
+                              {comment.handle}
+                            </span>
+                          )}
+
+                          <span
+                            className={`shrink-0 text-[10px] tabular-nums ${
+                              isOwn ? 'text-[#FFFFFF]/70' : 'text-[#000000]/40'
+                            }`}
+                          >
+                            {comment.time || 'Just now'}
+                          </span>
+                        </div>
+
+                        <p className="mt-1.5 break-words">{comment.text}</p>
+                      </div>
+                    </li>
+                  )
+                })
+              )}
             </ul>
 
             {/* Drop a Comment */}
@@ -256,7 +387,7 @@ export function PortfolioDetailPanel({
                     required
                     value={commentInput}
                     onChange={(e) => setCommentInput(e.target.value)}
-                    placeholder={`Comment as ${displayHandle}...`}
+                    placeholder={`Comment as ${isCurrentUserAuthor ? 'Author' : displayHandle}...`}
                     aria-label="Comment"
                     disabled={isCommenting}
                     className="w-full bg-transparent text-[13px] text-[#000000] placeholder:text-[#000000]/35 focus:outline-none"

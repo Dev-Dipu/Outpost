@@ -33,8 +33,8 @@ export async function POST(request, context) {
       return attachVisitorCookie(res, identity)
     }
 
-    const portfolioExists = await Portfolio.exists({ _id: id })
-    if (!portfolioExists) {
+    const portfolio = await Portfolio.findById(id).select('submittedBy').lean()
+    if (!portfolio) {
       const res = NextResponse.json(
         { error: 'Portfolio not found.' },
         { status: 404 },
@@ -58,7 +58,11 @@ export async function POST(request, context) {
 
     const response = NextResponse.json(
       {
-        comment: serializeComment(created.toObject(), user._id),
+        comment: serializeComment(
+          created.toObject(),
+          user._id,
+          portfolio.submittedBy,
+        ),
       },
       { status: 201 },
     )
