@@ -1,3 +1,5 @@
+'use client'
+
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ArrowUpRight, Check, Lock, X } from '@phosphor-icons/react'
@@ -8,56 +10,17 @@ const INITIAL_FORM = {
   social: '',
 }
 
-const SUBMISSION_STORAGE_KEY = 'outpost_submitted_portfolio'
-const SUBMISSION_COOKIE_KEY = 'outpost_device_submitted'
-
-function getDeviceFingerprint() {
-  const parts = [
-    navigator.userAgent || '',
-    navigator.language || '',
-    `${window.screen?.width || 0}x${window.screen?.height || 0}`,
-    Intl.DateTimeFormat().resolvedOptions().timeZone || '',
-  ]
-  return btoa(unescape(encodeURIComponent(parts.join('|')))).slice(0, 24)
-}
-
-function loadSavedSubmission() {
-  try {
-    const raw = localStorage.getItem(SUBMISSION_STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (parsed && parsed.portfolioUrl) return parsed
-    }
-    const hasCookie = document.cookie
-      .split('; ')
-      .some((row) => row.startsWith(`${SUBMISSION_COOKIE_KEY}=1`))
-    if (hasCookie) {
-      return {
-        name: 'Creator',
-        portfolioUrl: 'Already submitted from this device',
-        social: '',
-      }
-    }
-  } catch {
-    // Ignore storage read errors
-  }
-  return null
-}
-
-function persistSubmission(data) {
-  try {
-    localStorage.setItem(SUBMISSION_STORAGE_KEY, JSON.stringify(data))
-    document.cookie = `${SUBMISSION_COOKIE_KEY}=1; max-age=31536000; path=/; SameSite=Lax`
-  } catch {
-    // Ignore storage write errors
-  }
-}
-
-export function SubmitPortfolioPanel({ isOpen, onClose }) {
+export function SubmitPortfolioPanel({
+  isOpen,
+  onClose,
+  submittedData = null,
+  onSubmitPortfolio,
+}) {
   const panelRef = useRef(null)
   const hasMountedRef = useRef(false)
   const [form, setForm] = useState(INITIAL_FORM)
-  const [submittedData, setSubmittedData] = useState(loadSavedSubmission)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
 
   useEffect(() => {
     const panel = panelRef.current
@@ -92,22 +55,25 @@ export function SubmitPortfolioPanel({ isOpen, onClose }) {
     setForm((prev) => ({ ...prev, [field]: e.target.value }))
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    if (submittedData) return
+    if (submittedData || isSubmitting) return
     if (!form.name.trim() || !form.portfolioUrl.trim()) return
 
-    const payload = {
-      name: form.name.trim(),
-      portfolioUrl: form.portfolioUrl.trim(),
-      social: form.social.trim(),
-      deviceId: getDeviceFingerprint(),
-      submittedAt: new Date().toISOString(),
+    setIsSubmitting(true)
+    setErrorMsg('')
+    try {
+      await onSubmitPortfolio({
+        name: form.name.trim(),
+        portfolioUrl: form.portfolioUrl.trim(),
+        social: form.social.trim(),
+      })
+      setForm(INITIAL_FORM)
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not submit portfolio. Please try again.')
+    } finally {
+      setIsSubmitting(false)
     }
-
-    persistSubmission(payload)
-    setSubmittedData(payload)
-    setForm(INITIAL_FORM)
   }
 
   return (
@@ -240,13 +206,18 @@ export function SubmitPortfolioPanel({ isOpen, onClose }) {
                 className="mt-2 w-full bg-transparent text-[15px] font-medium text-[#000000] placeholder:text-[#000000]/30 focus:outline-none"
               />
             </div>
+
+            {errorMsg && (
+              <p className="text-[12px] font-medium text-[#FF4124]">{errorMsg}</p>
+            )}
           </div>
 
           <button
             type="submit"
-            className="mt-8 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF4124] px-5 py-3.5 text-[14px] font-medium tracking-[-0.01em] text-[#FFFFFF]"
+            disabled={isSubmitting}
+            className="mt-8 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF4124] px-5 py-3.5 text-[14px] font-medium tracking-[-0.01em] text-[#FFFFFF] disabled:opacity-60"
           >
-            <span>Submit Your Work</span>
+            <span>{isSubmitting ? 'Submitting...' : 'Submit Your Work'}</span>
             <ArrowUpRight size={16} weight="regular" aria-hidden="true" />
           </button>
         </form>

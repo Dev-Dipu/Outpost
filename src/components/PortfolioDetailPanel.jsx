@@ -1,37 +1,10 @@
+'use client'
+
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ArrowUpRight, Check, Flame, PaperPlaneRight, X } from '@phosphor-icons/react'
 
 const MAX_APPRECIATIONS = 5
-const HANDLE_STORAGE_KEY = 'outpost_device_handle'
-const HANDLE_NAMES = [
-  'nova',
-  'kuro',
-  'zeno',
-  'mira',
-  'kael',
-  'lyra',
-  'soren',
-  'nyx',
-  'ryo',
-  'tara',
-  'axel',
-  'vexo',
-]
-
-function getDeviceHandle() {
-  try {
-    const saved = localStorage.getItem(HANDLE_STORAGE_KEY)
-    if (saved) return saved
-    const name = HANDLE_NAMES[Math.floor(Math.random() * HANDLE_NAMES.length)]
-    const num = Math.floor(10 + Math.random() * 90)
-    const handle = `@${name}${num}`
-    localStorage.setItem(HANDLE_STORAGE_KEY, handle)
-    return handle
-  } catch {
-    return '@guest'
-  }
-}
 
 export function PortfolioDetailPanel({
   portfolio,
@@ -41,10 +14,14 @@ export function PortfolioDetailPanel({
   onAppreciate,
   comments,
   onAddComment,
+  userHandle,
+  maxAppreciations = MAX_APPRECIATIONS,
+  isAppreciating = false,
+  isCommenting = false,
+  actionError = '',
 }) {
   const panelRef = useRef(null)
   const hasMountedRef = useRef(false)
-  const [deviceHandle] = useState(getDeviceHandle)
   const [commentInput, setCommentInput] = useState('')
 
   useEffect(() => {
@@ -78,29 +55,21 @@ export function PortfolioDetailPanel({
 
   const isAppreciated = portfolio ? appreciatedIds.includes(portfolio.id) : false
   const usedCount = appreciatedIds.length
-  const remainingCount = Math.max(0, MAX_APPRECIATIONS - usedCount)
+  const remainingCount = Math.max(0, maxAppreciations - usedCount)
   const isLimitReached = !isAppreciated && remainingCount === 0
   const totalAppreciations = portfolio
-    ? portfolio.baseAppreciations + (isAppreciated ? 1 : 0)
+    ? (portfolio.appreciationCount ?? portfolio.baseAppreciations ?? 0)
     : 0
+  const displayHandle = userHandle || '@guest'
 
-  const handleCommentSubmit = (e) => {
+  const handleCommentSubmit = async (e) => {
     e.preventDefault()
-    if (!portfolio || !commentInput.trim()) return
+    if (!portfolio || !commentInput.trim() || isCommenting) return
 
-    const timeLabel = new Date().toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-
-    onAddComment(portfolio.id, {
-      id: `${Date.now()}`,
-      handle: deviceHandle,
-      text: commentInput.trim(),
-      time: timeLabel,
-      isOwn: true,
-    })
-    setCommentInput('')
+    const ok = await onAddComment(portfolio.id, commentInput.trim())
+    if (ok) {
+      setCommentInput('')
+    }
   }
 
   return (
@@ -174,7 +143,7 @@ export function PortfolioDetailPanel({
           <div className="mt-4 flex items-center justify-between gap-4 border-b border-[#000000]/10 pb-5">
             <button
               type="button"
-              disabled={isLimitReached}
+              disabled={isLimitReached || isAppreciating}
               onClick={() => onAppreciate(portfolio.id)}
               title={isAppreciated ? 'Click to remove appreciation' : undefined}
               className={`flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-medium tracking-[-0.01em] ${
@@ -201,9 +170,15 @@ export function PortfolioDetailPanel({
             </button>
 
             <span className="text-[12px] font-normal tabular-nums text-[#000000]/65">
-              {remainingCount} of {MAX_APPRECIATIONS} appreciations left
+              {remainingCount} of {maxAppreciations} appreciations left
             </span>
           </div>
+
+          {actionError && (
+            <p className="mt-3 text-[12px] font-medium text-[#FF4124]">
+              {actionError}
+            </p>
+          )}
 
           {/* Comments Section - Chat Style */}
           <div className="mt-5 flex flex-1 flex-col">
@@ -251,14 +226,16 @@ export function PortfolioDetailPanel({
                   required
                   value={commentInput}
                   onChange={(e) => setCommentInput(e.target.value)}
-                  placeholder={`Comment as ${deviceHandle}...`}
+                  placeholder={`Comment as ${displayHandle}...`}
                   aria-label="Comment"
+                  disabled={isCommenting}
                   className="min-w-0 flex-1 border-b border-[#000000]/20 bg-transparent pb-1.5 text-[13px] text-[#000000] placeholder:text-[#000000]/35 focus:border-[#000000] focus:outline-none"
                 />
                 <button
                   type="submit"
+                  disabled={isCommenting}
                   aria-label="Post comment"
-                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#FF4124] text-[#FFFFFF]"
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#FF4124] text-[#FFFFFF] disabled:opacity-60"
                 >
                   <PaperPlaneRight size={14} weight="regular" aria-hidden="true" />
                 </button>

@@ -1,43 +1,33 @@
+'use client'
+
 import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Flame, Plus } from '@phosphor-icons/react'
-import { LeaderboardPanel } from './components/LeaderboardPanel.jsx'
-import { SubmitPortfolioPanel } from './components/SubmitPortfolioPanel.jsx'
-import { PortfolioDetailPanel } from './components/PortfolioDetailPanel.jsx'
-import {
-  ALL_PORTFOLIOS,
-  FEATURED_CARD,
-  PORTFOLIO_CARDS,
-} from './data/portfolios.js'
-import bgTexture from '../assets/Img/background-black.png'
+import { LeaderboardPanel } from '@/components/LeaderboardPanel'
+import { SubmitPortfolioPanel } from '@/components/SubmitPortfolioPanel'
+import { PortfolioDetailPanel } from '@/components/PortfolioDetailPanel'
+import { apiFetch } from '@/lib/clientIdentity'
 
 const TILE_W = 1680
 const TILE_H = 1040
 const TILE_OFFSETS = [0, 1, 2]
 const MAX_APPRECIATIONS = 5
-const STORAGE_KEY = 'outpost_appreciated_ids'
 
 function wrapCoord(value, size) {
   return (((value % size) + size) % size) - size
 }
 
-function loadAppreciatedIds() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed.slice(0, MAX_APPRECIATIONS) : []
-  } catch {
-    return []
-  }
-}
-
 function CanvasTile({
   tileX,
   tileY,
+  featuredCard,
+  otherCards,
   onSelectPortfolio,
-  featuredAppreciations,
-  featuredLatestComment,
 }) {
+  const featuredLatestComment = featuredCard?.comments?.[0]
+    ? `${featuredCard.comments[0].handle} ${featuredCard.comments[0].text}`
+    : ''
+
   return (
     <div
       className="absolute top-0 left-0"
@@ -48,40 +38,44 @@ function CanvasTile({
       }}
     >
       {/* Featured Card */}
-      <section
-        onClick={() => onSelectPortfolio(FEATURED_CARD.id)}
-        className="absolute z-20 cursor-pointer"
-        style={{
-          left: FEATURED_CARD.x,
-          top: FEATURED_CARD.y,
-          width: FEATURED_CARD.width,
-        }}
-      >
-        <div className="mb-2 flex items-center gap-1.5">
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-[#FFFFFF] px-3 py-1 text-[11px] font-medium leading-none tracking-[-0.01em] text-[#000000]">
-            {FEATURED_CARD.label}
-          </span>
-          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#FF4124] px-2.5 py-1 text-[11px] font-medium leading-none text-[#FFFFFF]">
-            <Flame size={12} weight="regular" aria-hidden="true" />
-            <span>x {featuredAppreciations}</span>
-          </span>
-          <span className="min-w-0 truncate text-[11px] font-normal text-[#FFFFFF]/80">
-            {featuredLatestComment}
-          </span>
-        </div>
+      {featuredCard && (
+        <section
+          onClick={() => onSelectPortfolio(featuredCard.id)}
+          className="absolute z-20 cursor-pointer"
+          style={{
+            left: featuredCard.x,
+            top: featuredCard.y,
+            width: featuredCard.width,
+          }}
+        >
+          <div className="mb-2 flex items-center gap-1.5">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-[#FFFFFF] px-3 py-1 text-[11px] font-medium leading-none tracking-[-0.01em] text-[#000000]">
+              {featuredCard.label}
+            </span>
+            <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#FF4124] px-2.5 py-1 text-[11px] font-medium leading-none text-[#FFFFFF]">
+              <Flame size={12} weight="regular" aria-hidden="true" />
+              <span>x {featuredCard.appreciationCount}</span>
+            </span>
+            {featuredLatestComment && (
+              <span className="min-w-0 truncate text-[11px] font-normal text-[#FFFFFF]/80">
+                {featuredLatestComment}
+              </span>
+            )}
+          </div>
 
-        <div className="overflow-hidden rounded-[6px] border-[4px] border-[#000000] bg-[#000000] outline-[1.5px] outline-[#FFFFFF]/20">
-          <img
-            src={FEATURED_CARD.src}
-            alt={FEATURED_CARD.alt}
-            draggable={false}
-            className="block aspect-[16/10] w-full rounded-[2px] object-cover"
-          />
-        </div>
-      </section>
+          <div className="overflow-hidden rounded-[6px] border-[4px] border-[#000000] bg-[#000000] outline-[1.5px] outline-[#FFFFFF]/20">
+            <img
+              src={featuredCard.src}
+              alt={featuredCard.alt}
+              draggable={false}
+              className="block aspect-[16/10] w-full rounded-[2px] object-cover"
+            />
+          </div>
+        </section>
+      )}
 
       {/* Scattered Portfolio Cards */}
-      {PORTFOLIO_CARDS.map((card) => (
+      {otherCards.map((card) => (
         <article
           key={`${tileX}-${tileY}-${card.id}`}
           onClick={() => onSelectPortfolio(card.id)}
@@ -109,29 +103,52 @@ function CanvasTile({
   )
 }
 
-function App() {
+export function OutpostCanvas() {
   const viewportRef = useRef(null)
   const stageRef = useRef(null)
   const dragMovedRef = useRef(false)
   const [isDragging, setIsDragging] = useState(false)
   const [activePanel, setActivePanel] = useState(null)
-  const [selectedPortfolioId, setSelectedPortfolioId] = useState(FEATURED_CARD.id)
-  const [appreciatedIds, setAppreciatedIds] = useState(loadAppreciatedIds)
-  const [commentsByPortfolio, setCommentsByPortfolio] = useState(() => {
-    const initial = {}
-    for (const item of ALL_PORTFOLIOS) {
-      initial[item.id] = item.comments
-    }
-    return initial
+
+  const [portfolios, setPortfolios] = useState([])
+  const [leaderboard, setLeaderboard] = useState([])
+  const [currentUser, setCurrentUser] = useState({
+    id: null,
+    handle: '@guest',
+    appreciatedPortfolioIds: [],
+    maxAppreciations: MAX_APPRECIATIONS,
+    submittedPortfolio: null,
   })
+  const [selectedPortfolioId, setSelectedPortfolioId] = useState(null)
+  const [isAppreciating, setIsAppreciating] = useState(false)
+  const [isCommenting, setIsCommenting] = useState(false)
+  const [detailError, setDetailError] = useState('')
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appreciatedIds))
-    } catch {
-      // Ignore storage write errors in restricted environments
+    let active = true
+
+    apiFetch('/api/bootstrap')
+      .then((data) => {
+        if (!active) return
+        setPortfolios(data.portfolios || [])
+        setLeaderboard(data.leaderboard || [])
+        if (data.user) {
+          setCurrentUser(data.user)
+        }
+        if (data.portfolios?.length) {
+          const featured =
+            data.portfolios.find((p) => p.isFeatured) || data.portfolios[0]
+          setSelectedPortfolioId((prev) => prev || featured.id)
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load Outpost data:', err)
+      })
+
+    return () => {
+      active = false
     }
-  }, [appreciatedIds])
+  }, [])
 
   useEffect(() => {
     const viewport = viewportRef.current
@@ -243,44 +260,118 @@ function App() {
 
   const handleSelectPortfolio = (portfolioId) => {
     if (dragMovedRef.current) return
+    setDetailError('')
     setSelectedPortfolioId(portfolioId)
     setActivePanel('detail')
   }
 
-  const handleAppreciate = (portfolioId) => {
-    setAppreciatedIds((prev) => {
-      if (prev.includes(portfolioId)) {
-        return prev.filter((id) => id !== portfolioId)
+  const handleAppreciate = async (portfolioId) => {
+    if (isAppreciating) return
+    setIsAppreciating(true)
+    setDetailError('')
+    try {
+      const res = await apiFetch(`/api/portfolios/${portfolioId}/appreciate`, {
+        method: 'POST',
+      })
+      setCurrentUser((prev) => ({
+        ...prev,
+        appreciatedPortfolioIds: res.appreciatedPortfolioIds,
+      }))
+      setPortfolios((prev) =>
+        prev.map((item) =>
+          item.id === portfolioId
+            ? { ...item, appreciationCount: res.appreciationCount }
+            : item,
+        ),
+      )
+      if (res.leaderboard) {
+        setLeaderboard(res.leaderboard)
       }
-      if (prev.length >= MAX_APPRECIATIONS) {
-        return prev
-      }
-      return [...prev, portfolioId]
-    })
+    } catch (err) {
+      setDetailError(err.message || 'Could not update appreciation.')
+    } finally {
+      setIsAppreciating(false)
+    }
   }
 
-  const handleAddComment = (portfolioId, newComment) => {
-    setCommentsByPortfolio((prev) => ({
-      ...prev,
-      [portfolioId]: [newComment, ...(prev[portfolioId] || [])],
-    }))
+  const handleAddComment = async (portfolioId, text) => {
+    if (isCommenting) return false
+    setIsCommenting(true)
+    setDetailError('')
+    try {
+      const res = await apiFetch(`/api/portfolios/${portfolioId}/comments`, {
+        method: 'POST',
+        body: JSON.stringify({ text }),
+      })
+      setPortfolios((prev) =>
+        prev.map((item) =>
+          item.id === portfolioId
+            ? { ...item, comments: [res.comment, ...(item.comments || [])] }
+            : item,
+        ),
+      )
+      return true
+    } catch (err) {
+      setDetailError(err.message || 'Could not post comment.')
+      return false
+    } finally {
+      setIsCommenting(false)
+    }
   }
+
+  const handleSubmitPortfolio = async (payload) => {
+    try {
+      const res = await apiFetch('/api/portfolios', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      setPortfolios((prev) => [...prev, res.portfolio])
+      setCurrentUser((prev) => ({
+        ...prev,
+        submittedPortfolio: res.submittedPortfolio,
+      }))
+      if (res.leaderboard) {
+        setLeaderboard(res.leaderboard)
+      }
+      return res
+    } catch (err) {
+      if (err.status === 409 && err.data?.submittedPortfolio) {
+        setCurrentUser((prev) => ({
+          ...prev,
+          submittedPortfolio: err.data.submittedPortfolio,
+        }))
+      }
+      throw err
+    }
+  }
+
+  const featuredCard = useMemo(
+    () => portfolios.find((p) => p.isFeatured) || portfolios[0] || null,
+    [portfolios],
+  )
+
+  const otherCards = useMemo(
+    () =>
+      featuredCard
+        ? portfolios.filter((p) => p.id !== featuredCard.id)
+        : portfolios,
+    [portfolios, featuredCard],
+  )
+
+  const topRanked = useMemo(() => {
+    if (leaderboard[0]) {
+      return portfolios.find((p) => p.id === leaderboard[0].id) || featuredCard
+    }
+    return featuredCard
+  }, [leaderboard, portfolios, featuredCard])
 
   const selectedPortfolio = useMemo(
     () =>
-      ALL_PORTFOLIOS.find((item) => item.id === selectedPortfolioId) ||
-      FEATURED_CARD,
-    [selectedPortfolioId],
+      portfolios.find((item) => item.id === selectedPortfolioId) ||
+      featuredCard ||
+      null,
+    [portfolios, selectedPortfolioId, featuredCard],
   )
-
-  const featuredAppreciations =
-    FEATURED_CARD.baseAppreciations +
-    (appreciatedIds.includes(FEATURED_CARD.id) ? 1 : 0)
-
-  const featuredComments = commentsByPortfolio[FEATURED_CARD.id] || []
-  const featuredLatestComment = featuredComments[0]
-    ? `${featuredComments[0].handle} ${featuredComments[0].text}`
-    : '@xzy1 insane work, love...'
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#000000] text-[#FFFFFF] font-sans">
@@ -315,18 +406,21 @@ function App() {
             <Plus size={14} weight="regular" aria-hidden="true" />
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedPortfolioId(FEATURED_CARD.id)
-              setActivePanel('detail')
-            }}
-            className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#FF4124] px-4 py-2 text-[13px] font-medium tracking-[-0.01em] text-[#FFFFFF] sm:px-5 sm:text-[14px]"
-          >
-            <span>#1</span>
-            <span className="inline-block h-1 w-1 bg-[#FFFFFF]" />
-            <span>kreo1st.app</span>
-          </button>
+          {topRanked && (
+            <button
+              type="button"
+              onClick={() => {
+                setDetailError('')
+                setSelectedPortfolioId(topRanked.id)
+                setActivePanel('detail')
+              }}
+              className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#FF4124] px-4 py-2 text-[13px] font-medium tracking-[-0.01em] text-[#FFFFFF] sm:px-5 sm:text-[14px]"
+            >
+              <span>#1</span>
+              <span className="inline-block h-1 w-1 bg-[#FFFFFF]" />
+              <span>{topRanked.label}</span>
+            </button>
+          )}
         </nav>
       </header>
 
@@ -341,7 +435,7 @@ function App() {
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-25 mix-blend-screen"
-          style={{ backgroundImage: `url(${bgTexture})` }}
+          style={{ backgroundImage: 'url(/media/background-black.png)' }}
         />
 
         <main
@@ -358,9 +452,9 @@ function App() {
                 key={`${tx}-${ty}`}
                 tileX={tx}
                 tileY={ty}
+                featuredCard={featuredCard}
+                otherCards={otherCards}
                 onSelectPortfolio={handleSelectPortfolio}
-                featuredAppreciations={featuredAppreciations}
-                featuredLatestComment={featuredLatestComment}
               />
             )),
           )}
@@ -371,12 +465,15 @@ function App() {
       <LeaderboardPanel
         isOpen={activePanel === 'leaderboard'}
         onClose={() => setActivePanel(null)}
+        entries={leaderboard}
       />
 
       {/* Submit Portfolio Side Panel */}
       <SubmitPortfolioPanel
         isOpen={activePanel === 'submit'}
         onClose={() => setActivePanel(null)}
+        submittedData={currentUser.submittedPortfolio}
+        onSubmitPortfolio={handleSubmitPortfolio}
       />
 
       {/* Portfolio Detail Side Panel */}
@@ -384,13 +481,16 @@ function App() {
         portfolio={selectedPortfolio}
         isOpen={activePanel === 'detail'}
         onClose={() => setActivePanel(null)}
-        appreciatedIds={appreciatedIds}
+        appreciatedIds={currentUser.appreciatedPortfolioIds || []}
         onAppreciate={handleAppreciate}
-        comments={commentsByPortfolio[selectedPortfolio.id] || []}
+        comments={selectedPortfolio?.comments || []}
         onAddComment={handleAddComment}
+        userHandle={currentUser.handle}
+        maxAppreciations={currentUser.maxAppreciations || MAX_APPRECIATIONS}
+        isAppreciating={isAppreciating}
+        isCommenting={isCommenting}
+        actionError={detailError}
       />
     </div>
   )
 }
-
-export default App
