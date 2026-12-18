@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { ArrowUpRight, Check, Lock, X } from '@phosphor-icons/react'
+import { Check, Lock, X } from '@phosphor-icons/react'
+import { OutpostBrandBadge } from '@/components/OutpostBrandBadge'
 
 const INITIAL_FORM = {
   name: '',
@@ -81,32 +82,35 @@ export function SubmitPortfolioPanel({
       ref={panelRef}
       aria-label="Submit Portfolio"
       aria-hidden={!isOpen}
-      className={`fixed top-5 right-5 bottom-5 left-5 z-[60] flex flex-col overflow-y-auto bg-[#FFFFFF] px-6 py-6 text-[#000000] select-text cursor-default sm:left-auto sm:w-[480px] sm:px-8 md:w-[540px] lg:w-[43vw] ${
+      className={`panel-scroll fixed top-3 right-3 bottom-3 left-3 z-[60] flex flex-col overflow-y-auto overflow-x-hidden rounded-[10px] bg-[#FFFFFF] px-4 py-4 text-[#000000] select-text cursor-default sm:top-5 sm:right-5 sm:bottom-5 sm:left-auto sm:w-[460px] sm:px-8 sm:py-6 md:w-[520px] lg:w-[min(43vw,620px)] ${
         isOpen ? 'pointer-events-auto' : 'pointer-events-none'
       }`}
     >
       {/* Top Bar */}
       <div className="flex items-center justify-between">
-        <span className="rounded-full bg-[#000000] px-2.5 py-1 text-[10px] font-medium leading-none text-[#FFFFFF]">
-          #Suiii
-        </span>
+        <OutpostBrandBadge />
 
         <button
           type="button"
           onClick={onClose}
           aria-label="Close submit portfolio"
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FF4124] text-[#FFFFFF]"
+          className="group flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FF4124] text-[#FFFFFF] transition-all duration-200 hover:scale-105 hover:bg-[#EA381C] active:scale-95"
         >
-          <X size={16} weight="regular" aria-hidden="true" />
+          <X
+            size={16}
+            weight="regular"
+            aria-hidden="true"
+            className="transition-transform duration-200 group-hover:rotate-90"
+          />
         </button>
       </div>
 
       {/* Heading */}
-      <div className="mt-7 mb-8">
-        <h2 className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-[#000000]">
+      <div className="mt-5 mb-6 sm:mt-7 sm:mb-8">
+        <h2 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-[#000000] sm:text-[32px]">
           Submit Portfolio
         </h2>
-        <p className="mt-1 text-[13px] font-normal text-[#000000]/70">
+        <p className="mt-1 text-[12px] font-normal text-[#000000]/70 sm:text-[13px]">
           One portfolio submission allowed per device
         </p>
       </div>
@@ -152,13 +156,13 @@ export function SubmitPortfolioPanel({
         <form onSubmit={handleSubmit} className="flex flex-1 flex-col justify-between">
           <div className="space-y-6">
             {/* Name */}
-            <div className="border-b border-[#000000]/15 pb-3 focus-within:border-[#000000]">
-              <label
-                htmlFor="submit-name"
-                className="block text-[10px] font-semibold uppercase tracking-[0.04em] text-[#000000]/70"
-              >
+            <label
+              htmlFor="submit-name"
+              className="block cursor-text border-b border-[#000000]/15 pb-3 transition-colors duration-200 focus-within:border-[#000000]"
+            >
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.04em] text-[#000000]/70">
                 Name
-              </label>
+              </span>
               <input
                 id="submit-name"
                 type="text"
@@ -168,16 +172,16 @@ export function SubmitPortfolioPanel({
                 placeholder="Marcus"
                 className="mt-2 w-full bg-transparent text-[15px] font-medium text-[#000000] placeholder:text-[#000000]/30 focus:outline-none"
               />
-            </div>
+            </label>
 
             {/* Portfolio Link */}
-            <div className="border-b border-[#000000]/15 pb-3 focus-within:border-[#000000]">
-              <label
-                htmlFor="submit-portfolio-url"
-                className="block text-[10px] font-semibold uppercase tracking-[0.04em] text-[#000000]/70"
-              >
+            <label
+              htmlFor="submit-portfolio-url"
+              className="block cursor-text border-b border-[#000000]/15 pb-3 transition-colors duration-200 focus-within:border-[#000000]"
+            >
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.04em] text-[#000000]/70">
                 Portfolio Link
-              </label>
+              </span>
               <input
                 id="submit-portfolio-url"
                 type="url"
@@ -187,16 +191,16 @@ export function SubmitPortfolioPanel({
                 placeholder="https://kreo1st.app"
                 className="mt-2 w-full bg-transparent text-[15px] font-medium text-[#000000] placeholder:text-[#000000]/30 focus:outline-none"
               />
-            </div>
+            </label>
 
             {/* Social */}
-            <div className="border-b border-[#000000]/15 pb-3 focus-within:border-[#000000]">
-              <label
-                htmlFor="submit-social"
-                className="block text-[10px] font-semibold uppercase tracking-[0.04em] text-[#000000]/70"
-              >
+            <label
+              htmlFor="submit-social"
+              className="block cursor-text border-b border-[#000000]/15 pb-3 transition-colors duration-200 focus-within:border-[#000000]"
+            >
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.04em] text-[#000000]/70">
                 Social (Instagram, LinkedIn, X, etc.)
-              </label>
+              </span>
               <input
                 id="submit-social"
                 type="text"
@@ -205,7 +209,7 @@ export function SubmitPortfolioPanel({
                 placeholder="https://x.com/username or @handle"
                 className="mt-2 w-full bg-transparent text-[15px] font-medium text-[#000000] placeholder:text-[#000000]/30 focus:outline-none"
               />
-            </div>
+            </label>
 
             {errorMsg && (
               <p className="text-[12px] font-medium text-[#FF4124]">{errorMsg}</p>
@@ -215,10 +219,9 @@ export function SubmitPortfolioPanel({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="mt-8 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF4124] px-5 py-3.5 text-[14px] font-medium tracking-[-0.01em] text-[#FFFFFF] disabled:opacity-60"
+            className="relative mt-8 flex w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full bg-[#FF4124] px-5 py-3.5 text-[14px] font-medium tracking-[-0.01em] text-[#FFFFFF] transition-all duration-200 hover:bg-[#EA381C] active:scale-[0.985] disabled:opacity-60"
           >
             <span>{isSubmitting ? 'Submitting...' : 'Submit Your Work'}</span>
-            <ArrowUpRight size={16} weight="regular" aria-hidden="true" />
           </button>
         </form>
       )}

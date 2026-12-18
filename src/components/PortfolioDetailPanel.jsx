@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { ArrowUpRight, Check, Flame, PaperPlaneRight, X } from '@phosphor-icons/react'
+import { Check, LinkSimple, PaperPlaneRight, X } from '@phosphor-icons/react'
+import { FlameEmberIcon } from '@/components/FlameEmberIcon'
+import { LazyImage } from '@/components/LazyImage'
+import { OutpostBrandBadge } from '@/components/OutpostBrandBadge'
 
 const MAX_APPRECIATIONS = 5
 
@@ -12,6 +15,7 @@ export function PortfolioDetailPanel({
   onClose,
   appreciatedIds,
   onAppreciate,
+  appreciateBurstKey = 0,
   comments,
   onAddComment,
   userHandle,
@@ -77,54 +81,66 @@ export function PortfolioDetailPanel({
       ref={panelRef}
       aria-label="Portfolio Details"
       aria-hidden={!isOpen}
-      className={`fixed top-5 right-5 bottom-5 left-5 z-[60] flex flex-col overflow-y-auto bg-[#FFFFFF] px-6 py-6 text-[#000000] select-text cursor-default sm:left-auto sm:w-[480px] sm:px-8 md:w-[540px] lg:w-[43vw] ${
+      className={`panel-scroll fixed top-3 right-3 bottom-3 left-3 z-[60] flex flex-col overflow-y-auto overflow-x-hidden sm:overflow-hidden rounded-[10px] bg-[#FFFFFF] px-4 py-4 text-[#000000] select-text cursor-default sm:top-5 sm:right-5 sm:bottom-5 sm:left-auto sm:w-[460px] sm:px-8 sm:py-6 md:w-[520px] lg:w-[min(43vw,620px)] ${
         isOpen ? 'pointer-events-auto' : 'pointer-events-none'
       }`}
     >
       {/* Top Bar */}
-      <div className="flex items-center justify-between">
-        <span className="rounded-full bg-[#000000] px-2.5 py-1 text-[10px] font-medium leading-none text-[#FFFFFF]">
-          #Suiii
-        </span>
+      <div className="flex shrink-0 items-center justify-between">
+        <OutpostBrandBadge />
 
         <button
           type="button"
           onClick={onClose}
           aria-label="Close portfolio details"
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FF4124] text-[#FFFFFF]"
+          className="group flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FF4124] text-[#FFFFFF] transition-all duration-200 hover:scale-105 hover:bg-[#EA381C] active:scale-95"
         >
-          <X size={16} weight="regular" aria-hidden="true" />
+          <X
+            size={16}
+            weight="regular"
+            aria-hidden="true"
+            className="transition-transform duration-200 group-hover:rotate-90"
+          />
         </button>
       </div>
 
       {portfolio && (
         <>
           {/* Header */}
-          <div className="mt-6 mb-4 flex items-baseline justify-between gap-4">
-            <div>
-              <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-[#000000]">
+          <div className="mt-4 mb-3 flex shrink-0 items-baseline justify-between gap-4 sm:mt-5 sm:mb-3.5">
+            <div className="min-w-0">
+              <h2 className="truncate text-[22px] font-semibold leading-tight tracking-[-0.03em] text-[#000000] sm:text-[28px]">
                 {portfolio.label}
               </h2>
-              <p className="mt-0.5 text-[13px] font-normal text-[#000000]/65">
+              <p className="mt-0.5 truncate text-[12px] font-normal text-[#000000]/65 sm:text-[13px]">
                 by {portfolio.creator}
               </p>
             </div>
           </div>
 
           {/* Rectangle Portfolio Preview */}
-          <div className="h-[240px] w-full shrink-0 overflow-hidden border-[4px] border-[#000000] bg-[#000000] sm:h-[260px]">
-            <img
+          <div className="group h-[175px] w-full shrink-0 overflow-hidden rounded-[8px] border-[4px] border-[#000000] bg-[#000000] sm:h-[235px]">
+            <LazyImage
               src={portfolio.src}
               alt={portfolio.alt}
-              draggable={false}
-              className="block h-full w-full object-cover"
+              priority
+              containerClassName="h-full w-full rounded-[4px]"
+              className="block h-full w-full object-cover scale-100 group-hover:scale-[1.02]"
             />
           </div>
 
           {/* Appreciations Count + Redirect Link */}
-          <div className="mt-4 flex items-center justify-between border-b border-[#000000]/10 pb-4">
-            <div className="flex items-center gap-1.5 text-[14px] font-semibold tabular-nums text-[#000000]">
-              <Flame size={16} weight="fill" className="text-[#FF4124]" aria-hidden="true" />
+          <div className="mt-3.5 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#000000]/10 pb-3 sm:mt-4 sm:pb-3.5">
+            <div className="flex items-center gap-1.5 text-[13px] font-semibold tabular-nums text-[#000000] sm:text-[14px]">
+              <span className="text-[#FF4124]">
+                <FlameEmberIcon
+                  size={16}
+                  active={isAppreciated}
+                  burstKey={appreciateBurstKey}
+                  emberColor="#FF4124"
+                  glowColor="rgba(255, 65, 36, 0.7)"
+                />
+              </span>
               <span>{totalAppreciations} appreciations</span>
             </div>
 
@@ -132,26 +148,31 @@ export function PortfolioDetailPanel({
               href={portfolio.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 text-[13px] font-medium text-[#000000] underline underline-offset-4 hover:text-[#FF4124]"
+              className="group flex max-w-[190px] items-center gap-1.5 text-[12px] font-medium text-[#000000] transition-colors duration-200 hover:text-[#FF4124] sm:max-w-none sm:text-[13px]"
             >
-              <span>{portfolio.label}</span>
-              <ArrowUpRight size={14} weight="regular" aria-hidden="true" />
+              <LinkSimple
+                size={14}
+                weight="regular"
+                aria-hidden="true"
+                className="shrink-0 text-[#000000]/65 transition-colors duration-200 group-hover:text-[#FF4124]"
+              />
+              <span className="truncate">{portfolio.label}</span>
             </a>
           </div>
 
           {/* Appreciate Action + 5-Limit Indicator */}
-          <div className="mt-4 flex items-center justify-between gap-4 border-b border-[#000000]/10 pb-5">
+          <div className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[#000000]/10 pb-3.5 sm:mt-3.5 sm:gap-4 sm:pb-4">
             <button
               type="button"
               disabled={isLimitReached || isAppreciating}
               onClick={() => onAppreciate(portfolio.id)}
               title={isAppreciated ? 'Click to remove appreciation' : undefined}
-              className={`flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-medium tracking-[-0.01em] ${
+              className={`group relative flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-medium tracking-[-0.01em] transition-all duration-200 active:scale-[0.96] ${
                 isAppreciated
-                  ? 'cursor-pointer bg-[#000000] text-[#FFFFFF]'
+                  ? 'cursor-pointer bg-[#000000] text-[#FFFFFF] hover:bg-[#191919]'
                   : isLimitReached
                     ? 'cursor-not-allowed bg-[#000000]/10 text-[#000000]/40'
-                    : 'cursor-pointer bg-[#FF4124] text-[#FFFFFF]'
+                    : 'cursor-pointer bg-[#FF4124] text-[#FFFFFF] hover:bg-[#EA381C]'
               }`}
             >
               {isAppreciated ? (
@@ -163,7 +184,10 @@ export function PortfolioDetailPanel({
                 <span>Limit Reached</span>
               ) : (
                 <>
-                  <Flame size={14} weight="regular" aria-hidden="true" />
+                  <FlameEmberIcon
+                    size={14}
+                    burstKey={appreciateBurstKey}
+                  />
                   <span>Appreciate</span>
                 </>
               )}
@@ -181,18 +205,18 @@ export function PortfolioDetailPanel({
           )}
 
           {/* Comments Section - Chat Style */}
-          <div className="mt-5 flex flex-1 flex-col">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.04em] text-[#000000]/75">
+          <div className="mt-4 flex min-h-0 flex-1 flex-col">
+            <h3 className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#000000]/75">
               Comments ({comments.length})
             </h3>
 
-            <ul className="mt-3 flex flex-col gap-3">
+            <ul className="panel-scroll mt-3 flex min-h-[120px] max-h-[260px] flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden pr-1 sm:max-h-none">
               {comments.map((comment) => {
                 const isOwn = Boolean(comment.isOwn)
                 return (
                   <li
                     key={comment.id}
-                    className={`flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}
+                    className={`animate-comment-in flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}
                   >
                     <div
                       className={`max-w-[82%] rounded-[14px] px-3.5 py-2.5 text-[13px] leading-snug ${
@@ -219,25 +243,36 @@ export function PortfolioDetailPanel({
             </ul>
 
             {/* Drop a Comment */}
-            <form onSubmit={handleCommentSubmit} className="mt-auto pt-4">
-              <div className="flex items-center gap-2 pt-2">
-                <input
-                  type="text"
-                  required
-                  value={commentInput}
-                  onChange={(e) => setCommentInput(e.target.value)}
-                  placeholder={`Comment as ${displayHandle}...`}
-                  aria-label="Comment"
-                  disabled={isCommenting}
-                  className="min-w-0 flex-1 border-b border-[#000000]/20 bg-transparent pb-1.5 text-[13px] text-[#000000] placeholder:text-[#000000]/35 focus:border-[#000000] focus:outline-none"
-                />
+            <form onSubmit={handleCommentSubmit} className="shrink-0 pt-3">
+              <div className="flex items-end gap-2 pt-1">
+                <label
+                  htmlFor="detail-comment-input"
+                  className="min-w-0 flex-1 cursor-text border-b border-[#000000]/20 pb-2 transition-colors duration-200 focus-within:border-[#000000]"
+                >
+                  <input
+                    id="detail-comment-input"
+                    type="text"
+                    required
+                    value={commentInput}
+                    onChange={(e) => setCommentInput(e.target.value)}
+                    placeholder={`Comment as ${displayHandle}...`}
+                    aria-label="Comment"
+                    disabled={isCommenting}
+                    className="w-full bg-transparent text-[13px] text-[#000000] placeholder:text-[#000000]/35 focus:outline-none"
+                  />
+                </label>
                 <button
                   type="submit"
                   disabled={isCommenting}
                   aria-label="Post comment"
-                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#FF4124] text-[#FFFFFF] disabled:opacity-60"
+                  className="group flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#FF4124] text-[#FFFFFF] transition-all duration-200 hover:scale-105 hover:bg-[#EA381C] active:scale-95 disabled:opacity-60"
                 >
-                  <PaperPlaneRight size={14} weight="regular" aria-hidden="true" />
+                  <PaperPlaneRight
+                    size={14}
+                    weight="regular"
+                    aria-hidden="true"
+                    className="transition-transform duration-200 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]"
+                  />
                 </button>
               </div>
             </form>
