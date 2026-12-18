@@ -1,3 +1,4 @@
+import dns from 'node:dns'
 import mongoose from 'mongoose'
 
 const globalForMongoose = globalThis
@@ -15,10 +16,19 @@ export async function connectDB() {
 
   const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/outpost'
 
+  // Node.js c-ares DNS on Windows can fail SRV lookups on local router resolvers
+  if (!process.env.VERCEL && uri.startsWith('mongodb+srv://')) {
+    try {
+      dns.setServers(['8.8.8.8', '1.1.1.1'])
+    } catch {
+      // Ignore if environment disallows overriding DNS servers
+    }
+  }
+
   if (!cached.promise) {
     cached.promise = mongoose
       .connect(uri, {
-        serverSelectionTimeoutMS: 5000,
+        serverSelectionTimeoutMS: 8000,
       })
       .then((m) => m)
       .catch((err) => {

@@ -35,7 +35,7 @@ export function AnnouncementCountdown() {
     <div className="pointer-events-none fixed bottom-3 left-1/2 z-40 max-w-[calc(100vw-24px)] -translate-x-1/2 sm:bottom-4">
       <div className="flex items-center gap-2 whitespace-nowrap rounded-full border border-white/[0.06] bg-[#000000]/35 px-3 py-1 backdrop-blur-[4px] sm:gap-2.5 sm:px-3.5 sm:py-1.5">
         <span className="inline-flex items-center gap-1.5 text-[10px] font-normal tracking-[-0.01em] text-[#FFFFFF]/45 sm:text-[11px]">
-          <span className="h-1 w-1 rounded-full bg-[#FF4124]/80 sm:h-1.5 sm:w-1.5" />
+          
           <span>Winner announces</span>
         </span>
 

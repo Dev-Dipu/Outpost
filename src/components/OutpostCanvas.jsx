@@ -581,6 +581,7 @@ export function OutpostCanvas() {
         body: JSON.stringify(payload),
       })
       setPortfolios((prev) => [...prev, res.portfolio])
+      setSelectedPortfolioId((prev) => prev || res.portfolio.id)
       setCurrentUser((prev) => ({
         ...prev,
         submittedPortfolio: res.submittedPortfolio,
@@ -738,6 +739,31 @@ export function OutpostCanvas() {
             )),
           )}
         </main>
+
+        {/* Clean Empty-Board State when no portfolios exist in DB yet */}
+        {!isLoading && portfolios.length === 0 && (
+          <div className="pointer-events-none fixed inset-0 z-20 flex flex-col items-center justify-center px-6 text-center">
+            <div className="pointer-events-auto flex max-w-[340px] flex-col items-center">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#000000]/75 px-3 py-1 text-[11px] font-medium text-[#FFFFFF]/80 backdrop-blur-md">
+                <FlameEmberIcon size={11} active />
+                <span>outpost</span>
+              </span>
+              <p className="mt-3 text-[15px] font-medium tracking-[-0.02em] text-[#FFFFFF]/80">
+                No portfolios on the board yet
+              </p>
+              <p className="mt-1 text-[12px] text-[#FFFFFF]/45">
+                Drop your live portfolio link and claim the #1 spot.
+              </p>
+              <button
+                type="button"
+                onClick={() => setActivePanel('submit')}
+                className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FF4124] px-5 py-2.5 text-[12px] font-medium text-[#FFFFFF] transition-colors duration-200 hover:bg-[#EA381C] active:scale-[0.97]"
+              >
+                <span>Submit the first portfolio</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Subtle Bottom Winner Announcement Countdown */}
@@ -748,7 +774,7 @@ export function OutpostCanvas() {
         aria-hidden="true"
         onClick={() => setActivePanel(null)}
         className={`fixed inset-0 z-[55] bg-black/45 backdrop-blur-[2px] transition-opacity duration-300 ${
-          activePanel
+          activePanel === 'leaderboard' || activePanel === 'detail'
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
         }`}
@@ -766,12 +792,13 @@ export function OutpostCanvas() {
         }}
       />
 
-      {/* Submit Portfolio Side Panel */}
+      {/* Submit Portfolio Full-Screen Experience */}
       <SubmitPortfolioPanel
         isOpen={activePanel === 'submit'}
         onClose={() => setActivePanel(null)}
         submittedData={currentUser.submittedPortfolio}
         onSubmitPortfolio={handleSubmitPortfolio}
+        userHandle={currentUser.handle}
       />
 
       {/* Portfolio Detail Side Panel */}

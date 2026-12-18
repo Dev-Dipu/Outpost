@@ -18,6 +18,13 @@ const portfolioSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    email: {
+      type: String,
+      default: '',
+      trim: true,
+      lowercase: true,
+      index: true,
+    },
     url: {
       type: String,
       required: true,

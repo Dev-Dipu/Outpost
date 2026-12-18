@@ -3,14 +3,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FlameEmberIcon } from '@/components/FlameEmberIcon'
 
-const FALLBACK_REEL = [
-  { src: '/media/portfolio4.png', label: 'kreo1st.app' },
-  { src: '/media/portfolio5.png', label: 'genrage.studio' },
-  { src: '/media/portfolio6.png', label: 'everdion.co' },
-  { src: '/media/portfolio1.png', label: 'inskin.ritual' },
-  { src: '/media/portfolio3.png', label: 'ttsconsult.ae' },
-]
-
 export function OpeningLoader({ portfolios = [], isDataReady = false, onDone }) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [progress, setProgress] = useState(0)
@@ -18,15 +10,14 @@ export function OpeningLoader({ portfolios = [], isDataReady = false, onDone }) 
   const [isExiting, setIsExiting] = useState(false)
   const [isGone, setIsGone] = useState(false)
 
-  const slides = useMemo(() => {
-    if (portfolios.length > 0) {
-      return portfolios.slice(0, 5).map((p) => ({
+  const slides = useMemo(
+    () =>
+      portfolios.slice(0, 5).map((p) => ({
         src: p.src,
         label: p.label,
-      }))
-    }
-    return FALLBACK_REEL
-  }, [portfolios])
+      })),
+    [portfolios],
+  )
 
   useEffect(() => {
     const prefersReducedMotion =
@@ -41,7 +32,7 @@ export function OpeningLoader({ portfolios = [], isDataReady = false, onDone }) 
       return
     }
 
-    const totalMs = 1350
+    const totalMs = 1150
     const startedAt = performance.now()
 
     const frameTimer = window.setInterval(() => {
@@ -85,7 +76,9 @@ export function OpeningLoader({ portfolios = [], isDataReady = false, onDone }) 
 
   if (isGone) return null
 
-  const currentSlide = slides[activeIndex % slides.length]
+  const currentSlide = slides.length
+    ? slides[activeIndex % slides.length]
+    : null
 
   return (
     <div
@@ -107,28 +100,32 @@ export function OpeningLoader({ portfolios = [], isDataReady = false, onDone }) 
           <span>outpost</span>
         </div>
 
-        {/* Cycling portfolio preview reel */}
+        {/* Real DB portfolio reel (or clean minimal progress bar if DB is empty) */}
         <div className="w-[min(290px,calc(100vw-48px))]">
-          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[8px] border-[4px] border-[#000000] bg-[#0B0B0B] outline-[1.5px] outline-[#FFFFFF]/25">
-            {slides.map((slide, idx) => {
-              const isActive = idx === activeIndex % slides.length
-              return (
-                <img
-                  key={`${slide.src}-${idx}`}
-                  src={slide.src}
-                  alt=""
-                  draggable={false}
-                  className={`absolute inset-0 h-full w-full object-cover transition-[opacity,scale] duration-300 ease-out ${
-                    isActive ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.04]'
-                  }`}
-                />
-              )
-            })}
-          </div>
+          {slides.length > 0 && (
+            <div className="relative mb-3 aspect-[16/10] w-full overflow-hidden rounded-[8px] border-[4px] border-[#000000] bg-[#0B0B0B] outline-[1.5px] outline-[#FFFFFF]/25">
+              {slides.map((slide, idx) => {
+                const isActive = idx === activeIndex % slides.length
+                return (
+                  <img
+                    key={`${slide.src}-${idx}`}
+                    src={slide.src}
+                    alt=""
+                    draggable={false}
+                    className={`absolute inset-0 h-full w-full object-cover transition-[opacity,scale] duration-300 ease-out ${
+                      isActive ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.04]'
+                    }`}
+                  />
+                )
+              })}
+            </div>
+          )}
 
           {/* Domain label + hairline progress */}
-          <div className="mt-3 flex items-center justify-between text-[11px] tracking-[-0.01em]">
-            <span className="truncate text-[#FFFFFF]/70">{currentSlide?.label}</span>
+          <div className="flex items-center justify-between text-[11px] tracking-[-0.01em]">
+            <span className="truncate text-[#FFFFFF]/70">
+              {currentSlide ? currentSlide.label : 'preparing canvas'}
+            </span>
             <span className="tabular-nums font-medium text-[#FFFFFF]/85">
               {String(progress).padStart(2, '0')}%
             </span>

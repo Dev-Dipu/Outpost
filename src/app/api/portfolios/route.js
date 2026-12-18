@@ -1,16 +1,21 @@
 import { NextResponse } from 'next/server'
+import mongoose from 'mongoose'
 import { connectDB } from '@/lib/db'
 import { attachVisitorCookie, resolveUserIdentity } from '@/lib/identity'
+import { captureHeroScreenshot } from '@/lib/heroCapture'
 import { Portfolio } from '@/models/Portfolio'
+import { PortfolioMedia } from '@/models/PortfolioMedia'
 import { User } from '@/models/User'
 import {
-  DEFAULT_PREVIEW_IMAGES,
-  NEW_PORTFOLIO_SLOTS,
   buildLeaderboard,
   formatSubmittedPortfolio,
+  getCanvasSlot,
+  normalizeEmail,
   normalizePortfolioUrl,
   serializePortfolio,
 } from '@/lib/portfolioHelpers'
+
+export const maxDuration = 30
 
 export async function POST(request) {
   try {
@@ -35,44 +40,91 @@ export async function POST(request) {
     const body = await request.json().catch(() => ({}))
     const name =
       typeof body?.name === 'string' ? body.name.trim().slice(0, 60) : ''
+    const email = normalizeEmail(body?.email)
     const social =
       typeof body?.social === 'string' ? body.social.trim().slice(0, 120) : ''
     const normalized = normalizePortfolioUrl(body?.portfolioUrl)
 
-    if (!name || !normalized) {
+    if (!name || !email || !normalized) {
       const badRes = NextResponse.json(
-        { error: 'Valid creator name and portfolio URL are required.' },
+        { error: 'Valid name, email, and portfolio URL are required.' },
         { status: 400 },
       )
       return attachVisitorCookie(badRes, identity)
     }
 
+    const emailTaken = await Portfolio.exists({ email, isSeed: false })
+    if (emailTaken) {
+      const conflictRes = NextResponse.json(
+        { error: 'A portfolio has already been submitted with this email.' },
+        { status: 409 },
+      )
+      return attachVisitorCookie(conflictRes, identity)
+    }
+
+    let mediaDoc = null
+    if (
+      typeof body?.previewId === 'string' &&
+      mongoose.isValidObjectId(body.previewId)
+    ) {
+      mediaDoc = await PortfolioMedia.findOne({
+        _id: body.previewId,
+        url: normalized.url,
+        portfolioId: null,
+      })
+    }
+
+    if (!mediaDoc) {
+      const captured = await captureHeroScreenshot(normalized.url)
+      if (!captured) {
+        const unprocessable = NextResponse.json(
+          {
+            error:
+              'Could not capture the live hero preview for this portfolio URL. Please verify the site is online.',
+          },
+          { status: 422 },
+        )
+        return attachVisitorCookie(unprocessable, identity)
+      }
+
+      mediaDoc = await PortfolioMedia.create({
+        url: normalized.url,
+        title: captured.title || '',
+        contentType: captured.contentType,
+        data: captured.buffer,
+        expiresAt: null,
+      })
+    }
+
     const totalCount = await Portfolio.countDocuments()
-    const slot = NEW_PORTFOLIO_SLOTS[totalCount % NEW_PORTFOLIO_SLOTS.length]
-    const jitterX = ((totalCount * 37) % 90) - 45
-    const jitterY = ((totalCount * 53) % 70) - 35
-    const imageUrl =
-      DEFAULT_PREVIEW_IMAGES[totalCount % DEFAULT_PREVIEW_IMAGES.length]
+    const slot = getCanvasSlot(totalCount)
+    const imageUrl = `/api/media/${mediaDoc._id}`
 
     const created = await Portfolio.create({
       label: normalized.label,
       creator: name,
+      email,
       url: normalized.url,
       social,
       imageUrl,
-      alt: `${normalized.label} portfolio by ${name}`,
-      x: Math.max(40, Math.min(1380, slot.x + jitterX)),
-      y: Math.max(40, Math.min(820, slot.y + jitterY)),
+      alt: `${normalized.label} live hero preview by ${name}`,
+      x: slot.x,
+      y: slot.y,
       width: slot.width,
-      isFeatured: false,
+      isFeatured: totalCount === 0,
       isSeed: false,
       appreciationCount: 0,
       submittedBy: user._id,
     })
 
-    await User.findByIdAndUpdate(user._id, {
-      $set: { submittedPortfolioId: created._id },
-    })
+    await Promise.all([
+      PortfolioMedia.findByIdAndUpdate(mediaDoc._id, {
+        $set: { portfolioId: created._id, expiresAt: null },
+      }),
+      User.findByIdAndUpdate(user._id, {
+        $set: { submittedPortfolioId: created._id, email },
+      }),
+    ])
 
     const leaderboard = await buildLeaderboard()
 
@@ -82,7 +134,9 @@ export async function POST(request) {
         submittedPortfolio: {
           id: String(created._id),
           name: created.creator,
+          email: created.email,
           portfolioUrl: created.url,
+          previewUrl: created.imageUrl,
           social: created.social,
           label: created.label,
           submittedAt: created.createdAt,

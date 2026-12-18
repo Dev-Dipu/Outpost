@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { connectDB } from '@/lib/db'
-import { ensureSeedPortfolios } from '@/lib/seed'
 import { attachVisitorCookie, resolveUserIdentity } from '@/lib/identity'
 import { Portfolio } from '@/models/Portfolio'
 import { Comment } from '@/models/Comment'
@@ -15,7 +14,6 @@ import {
 export async function GET(request) {
   try {
     await connectDB()
-    await ensureSeedPortfolios()
 
     const identity = await resolveUserIdentity(request)
     const { user, matchReason } = identity

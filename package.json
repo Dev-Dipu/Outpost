@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:clear-seed": "node scripts/clear-seed.mjs"
+    "db:clear-all": "node scripts/clear-all.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
