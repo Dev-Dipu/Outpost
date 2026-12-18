@@ -3,6 +3,7 @@ import mongoose from 'mongoose'
 import { connectDB, getDbErrorDetails } from '@/lib/db'
 import { attachVisitorCookie, resolveUserIdentity } from '@/lib/identity'
 import { captureHeroScreenshot } from '@/lib/heroCapture'
+import { sendSubmissionConfirmationEmail } from '@/lib/submissionEmail'
 import { Portfolio } from '@/models/Portfolio'
 import { PortfolioMedia } from '@/models/PortfolioMedia'
 import { User } from '@/models/User'
@@ -108,6 +109,18 @@ export async function POST(request) {
       submittedBy: user._id,
     })
 
+    const mediaBuffer = mediaDoc?.data
+      ? Buffer.isBuffer(mediaDoc.data)
+        ? mediaDoc.data
+        : Buffer.from(mediaDoc.data.buffer || mediaDoc.data)
+      : null
+
+    const appUrl =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (request.nextUrl?.origin && !/localhost|127\.0\.0\.1/.test(request.nextUrl.origin)
+        ? request.nextUrl.origin
+        : '')
+
     const updates = [
       User.findByIdAndUpdate(user._id, {
         $set: { submittedPortfolioId: created._id, email },
@@ -120,7 +133,21 @@ export async function POST(request) {
         }),
       )
     }
-    await Promise.all(updates)
+
+    const [, emailResult] = await Promise.all([
+      Promise.all(updates),
+      sendSubmissionConfirmationEmail({
+        to: email,
+        creator: name,
+        label: normalized.label,
+        portfolioUrl: created.url,
+        social,
+        handle: user.handle,
+        mediaBuffer,
+        mediaContentType: mediaDoc?.contentType || 'image/jpeg',
+        appUrl,
+      }),
+    ])
 
     const leaderboard = await buildLeaderboard()
 
@@ -138,6 +165,7 @@ export async function POST(request) {
           submittedAt: created.createdAt,
         },
         leaderboard,
+        emailSent: Boolean(emailResult?.sent),
       },
       { status: 201 },
     )
